@@ -13,6 +13,19 @@ with sync_playwright() as p:
         assert page.evaluate("document.body.scrollWidth<=innerWidth")
         if os.getenv("RELAY_CAPTURE"):
             page.screenshot(path=f"/tmp/relay{width}.png", full_page=True)
+        page.click("#guide")
+        assert page.evaluate("document.body.scrollWidth<=innerWidth")
+        if os.getenv("RELAY_CAPTURE"):
+            page.screenshot(path=f"/tmp/walk{width}.png", full_page=True)
+        page.click("#omit")
+        assert "Unresolved" in page.inner_text("#verdict")
+        assert "P1" in page.inner_text("#verdict")
+        page.click("#pickE4")
+        assert "Database pool exhaustion" in page.inner_text("#verdict")
+        page.click("#reset")
+        page.click("#node6")
+        assert "E4, E5" in page.inner_text("#explain")
+        page.click("#forward")
         page.click("#filter")
         assert page.locator(".event:visible").count() == 2
         page.click("#new")

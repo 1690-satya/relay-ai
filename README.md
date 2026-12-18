@@ -2,6 +2,17 @@
 
 A portfolio prototype for engineers investigating software reliability incidents. All example dispatch, radio and fleet systems are fictional. No connection to emergency services. Use only synthetic or approved redacted inputs.
 
+[Interactive demo](https://relay-ai-threadripper.vercel.app/?demo=1) · [Investigation dashboard](https://relay-ai-threadripper.vercel.app/)
+
+## Demonstrate the evidence check in 60 seconds
+
+1. Open the guided demo. A deployment precedes an outage, but only E4 and E5 directly support database pool exhaustion.
+2. Choose **Remove E4 + E5**. E6 keeps the priority at P1. The diagnosis becomes unresolved because the evidence for a specific failure mode disappeared.
+3. Restore the logs, select stage 03 to inspect retrieval, then stage 05 to inspect evidence review. Select stage 07 and open the report. Filter to cited events and download the report.
+4. For a different case, run the radio bridge sample from New investigation. Leave the operator field empty for the server demo. Live mode requires private credentials.
+
+The guided view recalculates browser rules locally. It does not send model requests or save experiments in history. Only live mode uses the model, embedding service and private PostgreSQL history.
+
 ## Two-minute walkthrough
 
 Open Relay.html in Chrome or Edge. No installation, credit card or network required. Start with Dispatch API latency and switch to Cited only. E4 and E5 document pool exhaustion. E1 shows a deployment but does not establish causality. Click Report to save the evidence as plain text.

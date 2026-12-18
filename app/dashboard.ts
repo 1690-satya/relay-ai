@@ -168,6 +168,120 @@ export function mount(root: HTMLElement, offline = false) {
       ${points.map(({ x, y, e }) => `<circle cx="${x}" cy="${y}" r="${points.length > 35 ? 2 : 4.5}" stroke="#152e2d" stroke-width="1.6" fill="#ffac74"><title>${h(e.line)}</title></circle>`).join("")}
       ${xs.map(({ x, e }) => `<text text-anchor="middle" x="${x}" y="151">${h(e.id)}</text>`).join("")}</svg></figure>`;
   }
+  function walkthrough() {
+    const sample = data.sample;
+    const excluded = new Set<string>();
+    let stage = 4;
+    const logs = sample.events
+      .map(
+        (e) =>
+          `<label class="pick"><input type="checkbox" id="pick${e.id}" checked><code>${e.id}</code><span>${h(e.line)}</span></label>`,
+      )
+      .join("");
+    frame(
+      "Investigation",
+      `<div class="top"><div><label>Interactive demo &nbsp; / &nbsp; Browser rules · No API calls</label><h1>What took dispatch offline?</h1></div>${button("leave", "Exit demo")}</div>
+    <div class="experiment"><div class="scenario"><div class="row"><h3>Dispatch gateway</h3><strong id="total"></strong></div>
+    <p>A release went out at 09:12. Seven minutes later, dispatch stopped responding. Was the release responsible?</p>
+    <div class="choices">${logs}</div>
+    <div class="actions">${button("omit", "Remove E4 + E5", "primary")}${button("reset", "Restore all")}</div>
+    </div><div class="inspector"><div id="verdict" aria-live="polite"></div>
+    <div class="explore"><div class="row"><h3>Inside the investigation</h3><small id="stepcount"></small></div>
+    <div class="nodes">${data.roles.map((role, i) => '<button id="node' + i + '" aria-label="' + role + '" title="' + role + '">0' + (i + 1) + "</button>").join("")}</div>
+    <div id="explain" aria-live="polite"></div>
+    <div class="row">${button("prev", "← Previous", "thin")}${button("forward", "Next agent →", "thin")}</div></div></div></div>
+    <div class="takeaway"><strong>Try this</strong> Keep E6 selected and remove E4 and E5. The outage is still critical. Does the diagnosis hold?</div>`,
+    );
+    function refresh() {
+      const active = sample.events.filter((e) => !excluded.has(e.id));
+      const current = local(
+        sample.service,
+        sample.events.map((e) => (excluded.has(e.id) ? "" : e.line)).join("\n"),
+      );
+      for (const e of sample.events) {
+        const box = find<HTMLInputElement>("pick" + e.id);
+        box.checked = !excluded.has(e.id);
+        box.disabled = box.checked && active.length === 1;
+      }
+      find("total").textContent = active.length + " / 7 events";
+      find<HTMLButtonElement>("omit").disabled =
+        !active.some((e) => !sample.refs.includes(e.id)) ||
+        sample.refs.every((id) => excluded.has(id));
+      find<HTMLButtonElement>("reset").disabled = !excluded.size;
+      find("verdict").innerHTML =
+        `<label>${current.severity} · ${current.refs.length} cited events</label><h2>${h(current.hypothesis)}</h2>
+      <p>${current.valid ? "The selected logs support a pool issue. They don’t establish that the release caused it." : active.some((e) => e.id === "E6") ? "The outage is visible, but the remaining logs don’t identify a cause." : "No selected log directly matches a runbook."}</p>`;
+      data.roles.forEach((role, i) =>
+        find("node" + i).setAttribute("aria-pressed", String(stage === i)),
+      );
+      find("stepcount").textContent = stage + 1 + " of 7";
+      const details = [
+        "The highest selected log level determines priority. Critical maps to P1, error to P2, warning to P3 and info to P4.",
+        "Events are ordered by timestamp. A release preceding an outage establishes sequence, not causality.",
+        "The demo matches symptom phrases against six runbooks. Live mode also searches Supabase by vector similarity.",
+        "The demo ranks candidates by matching event count. In live mode the model can inspect events and refine its search before submitting a hypothesis.",
+        "Each citation must refer to a real event and match the proposed failure mode. The demo rejects common negations and tied leading candidates.",
+        current.action,
+        current.summary,
+      ];
+      find("explain").innerHTML =
+        `<strong>${data.roles[stage]}</strong><p>${h(details[stage])}</p><div class="output">${h(current.trace[stage].detail)}</div>`;
+      find<HTMLButtonElement>("prev").disabled = stage === 0;
+      find("forward").textContent =
+        stage === 6 ? "Open report →" : "Next agent →";
+    }
+    sample.events.forEach((e) =>
+      on("pick" + e.id, () => {
+        if (excluded.has(e.id)) excluded.delete(e.id);
+        else excluded.add(e.id);
+        refresh();
+      }),
+    );
+    data.roles.forEach((role, i) =>
+      on("node" + i, () => {
+        stage = i;
+        refresh();
+      }),
+    );
+    on("omit", () => {
+      sample.refs.forEach((id) => excluded.add(id));
+      stage = 4;
+      refresh();
+    });
+    on("reset", () => {
+      excluded.clear();
+      refresh();
+    });
+    on("prev", () => {
+      stage--;
+      refresh();
+    });
+    on("forward", () => {
+      if (stage === 6) {
+        r = {
+          ...local(
+            sample.service,
+            sample.events
+              .map((e) => (excluded.has(e.id) ? "" : e.line))
+              .join("\n"),
+          ),
+          date: new Date().toISOString(),
+        };
+        title = "Dispatch API latency";
+        home();
+        window.scrollTo(0, 0);
+        return;
+      }
+      stage++;
+      refresh();
+    });
+    on("leave", () => {
+      home();
+      window.scrollTo(0, 0);
+    });
+    refresh();
+    window.scrollTo(0, 0);
+  }
   function home() {
     const events = r.events
       .map((e) => {
@@ -185,7 +299,7 @@ export function mount(root: HTMLElement, offline = false) {
     frame(
       "Investigation",
       `<div class="top"><div><label><b class="priority ${h(r.severity)}">${h(r.severity)}</b> ${r.date ? new Date(r.date).toLocaleString() : "Sample incident"} <u>/</u> ${h(r.service)}</label><h1>${h(title)}</h1></div>
-    <div class="actions">${button("rerun", icon("repeat") + "Rerun")}${button("report", icon("download") + "Download report")}</div></div>
+    <div class="actions">${button("guide", '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1v14l11-7z"/></svg>Guided demo', "demoLaunch")}${button("rerun", icon("repeat") + "Rerun")}${button("report", icon("download") + "Download report")}</div></div>
     <div class="overview"><div class="finding"><label>Working hypothesis</label><h2>${h(r.hypothesis)}</h2>
     <p>${r.valid ? "Supported by " + r.refs.map((id) => "<code>" + h(id) + "</code>").join(" ") + ". Confirm the cause before intervening." : "The logs don’t establish a single cause."}</p>
     <div class="next">${icon("arrow")}<div><strong>Next step</strong><p>${h(r.action)}</p></div></div></div>${chart()}</div>
@@ -195,6 +309,7 @@ export function mount(root: HTMLElement, offline = false) {
     <div class="books">${icon("book")}<strong>Runbooks</strong><span>${r.candidates.map(h).join(" · ") || "No matches"}</span></div></section>
     <aside><div class="row"><h3>Agent activity</h3><small>7 of 7 complete</small></div><div class="track">${trace(r.trace)}</div></aside></div>`,
     );
+    on("guide", walkthrough);
     on("rerun", () => form(true));
     on("filter", () => {
       const active = find("events").classList.toggle("filtered");
@@ -489,5 +604,10 @@ export function mount(root: HTMLElement, offline = false) {
       out.textContent = "Benchmark service unavailable.";
     }
   }
-  home();
+  if (
+    typeof window !== "undefined" &&
+    window.location.search.includes("demo=1")
+  )
+    walkthrough();
+  else home();
 }
