@@ -114,8 +114,22 @@ export function mount(root: HTMLElement, offline = false) {
   const on = (id: string, fn: () => void) => {
     find(id).onclick = fn;
   };
+  const icons: Record<string, string> = {
+    plus: "M12 5v14M5 12h14",
+    download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+    repeat: "M4 11a8 8 0 1 1 2 6M4 5v6h6",
+    check: "m5 12 5 5L20 6",
+    arrow: "M4 12h15m-6-6 6 6-6 6",
+    book: "M5 19V5q0-2 2-2h12v18H7a2 2 0 0 1 0-4h12M9 8h6",
+    pin: "M6 4h12v17l-6-4-6 4z",
+  };
+  const icon = (key: string) =>
+    '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' +
+    icons[key] +
+    '"/></svg>';
   function frame(tab: string, body: string) {
-    root.innerHTML = `<header><strong><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M2 17h5l4-11 6 20 5-17 4 8h6"/></svg>Relay</strong><nav>${["Investigation", "History", "Benchmarks"].map((t) => button(t, t, tab === t ? "sel" : "")).join("")}</nav><span class="mode">${offline ? "Offline demo" : r.live ? "Live AI" : "Credit-free demo"}</span></header><main>${body}</main>`;
+    root.innerHTML = `<header><div class="bar"><strong><svg aria-hidden="true" width="35" height="34" viewBox="0 0 35 34"><path fill="#e3522d" d="M0 27 10 7h6L6 27zm10 0L20 7h6L16 27zm10 0L30 7h5L25 27z"/></svg>Relay</strong><nav>${["Investigation", "History", "Benchmarks"].map((t) => button(t, t, tab === t ? "sel" : "")).join("")}</nav><span class="mode">${offline ? "Offline demo" : r.live ? "Live AI" : "Demo mode"}</span>${button("new", icon("plus") + "New investigation", "primary")}</div></header><main>${body}</main>`;
+    on("new", () => form(false));
     on("Investigation", home);
     on("History", historyPage);
     on("Benchmarks", benchmark);
@@ -124,31 +138,70 @@ export function mount(root: HTMLElement, offline = false) {
     return data.roles
       .map(
         (role, i) =>
-          `<div class="stage ${steps[i] ? "done" : i === steps.length ? "current" : ""}"><i>${steps[i] ? "✓" : i + 1}</i><div>${role}<small>${h(steps[i]?.detail || (i === steps.length ? "Running…" : "Queued"))}</small></div></div>`,
+          `<div class="stage ${steps[i] ? "done" : i === steps.length ? "current" : ""}"><i>${steps[i] ? icon("check") : i + 1}</i><div>${role}<small>${h(steps[i]?.detail || (i === steps.length ? "Running…" : "Queued"))}</small></div></div>`,
       )
       .join("");
   }
+  function chart() {
+    const levels = ["INFO", "WARN", "ERROR", "CRITICAL"];
+    const points = r.events.map((e, i) => ({
+      x: r.events.length === 1 ? 226 : 67 + (336 * i) / (r.events.length - 1),
+      y: 122 - levels.indexOf(e.level) * 34,
+      e,
+    }));
+    const path = points
+      .map(({ x, y }, i) => (i ? "L" : "M") + x + " " + y)
+      .join(" ");
+    const xs = points.filter(
+      (_, i) =>
+        i === 0 ||
+        i === points.length - 1 ||
+        (i % Math.ceil(points.length / 7) === 0 &&
+          points.length - 1 - i >= points.length / 14),
+    );
+    return `<figure><figcaption>Severity by event <span>${points.length} events</span></figcaption>
+      <svg role="img" aria-label="Log severity in timeline order" viewBox="0 0 424 159" width="100%">
+      <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(28)"><path d="M0 0V5" stroke="#ff9560" stroke-width="2" opacity=".36"/></pattern></defs>
+      ${levels.map((l, i) => `<text x="0" y="${126 - i * 34}">${l}</text><path d="M67 ${122 - i * 34}h336" stroke="#49605e" stroke-dasharray="3 4"/>`).join("")}
+      <path d="${path} L${points.at(-1)!.x} 130 H${points[0].x}Z" fill="url(#hatch)"/>
+      <path d="${path}" fill="none" stroke="#ff9662" stroke-width="2.3"/>
+      ${points.map(({ x, y, e }) => `<circle cx="${x}" cy="${y}" r="${points.length > 35 ? 2 : 4.5}" stroke="#152e2d" stroke-width="1.6" fill="#ffac74"><title>${h(e.line)}</title></circle>`).join("")}
+      ${xs.map(({ x, e }) => `<text text-anchor="middle" x="${x}" y="151">${h(e.id)}</text>`).join("")}</svg></figure>`;
+  }
   function home() {
     const events = r.events
-      .map(
-        (e) =>
-          `<div class="event ${r.refs.includes(e.id) ? "source" : ""}"><code>${h(e.id)}</code><b class="${e.level}">${e.level}</b><span>${h(e.line.replace(/\b(INFO|WARN(?:ING)?|ERROR|CRITICAL|FATAL)\b/i, ""))}</span></div>`,
-      )
+      .map((e) => {
+        const cited = r.refs.includes(e.id);
+        const stamp =
+          e.line.match(/^(?:\d{4}-\d\d-\d\d[T ])?\d\d:\d\d(?::\d\d)?/)?.[0] ||
+          "";
+        const msg = e.line
+          .slice(stamp.length)
+          .trim()
+          .replace(/^(INFO|WARN(?:ING)?|ERROR|CRITICAL|FATAL)\b\s*/i, "");
+        return `<div class="event ${cited ? "source" : ""}"><code>${h(e.id)}</code><time>${h(stamp) || "—"}</time><b class="${h(e.level)}">${h(e.level)}</b><span>${h(msg)}</span>${cited ? '<i title="Cited evidence">' + icon("pin") + "</i>" : ""}</div>`;
+      })
       .join("");
     frame(
       "Investigation",
-      `<div class="top"><div><label>INCIDENT WORKSPACE &nbsp; / &nbsp; ${r.date ? new Date(r.date).toLocaleString() : "SAMPLE 01"}</label><h1>${h(title)}</h1></div><div class="actions">${button("report", "↓ &nbsp; Report")}${button("new", "+ &nbsp; New investigation", "primary")}</div></div>
- <div class="grid"><div><section class="finding"><div class="row"><label>LEADING HYPOTHESIS</label><em class="${r.valid ? "" : "amber"}">${r.valid ? "✓ Evidence matched" : "Review required"}</em></div><h2>${h(r.hypothesis)}</h2><p>${h(r.summary)}</p><div class="rule"></div><label>RECOMMENDED NEXT STEP</label><p>${h(r.action)}</p></section>
- <section><div class="row"><h3>Event timeline <code>${r.events.length}</code></h3>${button("filter", "Cited only · " + r.refs.length, "thin")}</div><div id="events">${events}</div></section></div>
- <aside><section><div class="row"><h3>Agent execution</h3><em>7 / 7</em></div><div class="track">${trace(r.trace)}</div>${button("rerun", "↻ &nbsp; Review & rerun", "wide")}</section><section><h3>Retrieved runbooks</h3>${r.candidates.map((c) => "<p>• &nbsp;" + h(c) + "</p>").join("") || "<p>No matches</p>"}</section></aside></div>`,
+      `<div class="top"><div><label><b class="priority ${h(r.severity)}">${h(r.severity)}</b> ${r.date ? new Date(r.date).toLocaleString() : "Sample incident"} <u>/</u> ${h(r.service)}</label><h1>${h(title)}</h1></div>
+    <div class="actions">${button("rerun", icon("repeat") + "Rerun")}${button("report", icon("download") + "Download report")}</div></div>
+    <div class="overview"><div class="finding"><label>Working hypothesis</label><h2>${h(r.hypothesis)}</h2>
+    <p>${r.valid ? "Supported by " + r.refs.map((id) => "<code>" + h(id) + "</code>").join(" ") + ". Confirm the cause before intervening." : "The logs don’t establish a single cause."}</p>
+    <div class="next">${icon("arrow")}<div><strong>Next step</strong><p>${h(r.action)}</p></div></div></div>${chart()}</div>
+    <div class="grid"><section class="timeline"><div class="row"><h3>Event timeline</h3>${button("filter", icon("pin") + "Cited only (" + r.refs.length + ")", "thin")}</div>
+    <div class="head"><span>ID</span><span>Time</span><span>Level</span><span>Observation</span></div>
+    <div id="events">${events}</div>
+    <div class="books">${icon("book")}<strong>Runbooks</strong><span>${r.candidates.map(h).join(" · ") || "No matches"}</span></div></section>
+    <aside><div class="row"><h3>Agent activity</h3><small>7 of 7 complete</small></div><div class="track">${trace(r.trace)}</div></aside></div>`,
     );
-    on("new", () => form(false));
     on("rerun", () => form(true));
     on("filter", () => {
       const active = find("events").classList.toggle("filtered");
-      find("filter").textContent = active
+      find("filter").setAttribute("aria-pressed", String(active));
+      find("filter").innerHTML = active
         ? "Show all"
-        : "Cited only · " + r.refs.length;
+        : icon("pin") + "Cited only (" + r.refs.length + ")";
     });
     if (!r.refs.length) find<HTMLButtonElement>("filter").disabled = true;
     on("report", () => {
