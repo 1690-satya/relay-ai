@@ -1,87 +1,91 @@
-# Relay AI | Multi-Agent Incident Investigation & Intelligence Platform
+# Relay AI
 
-A portfolio prototype for engineers investigating software reliability incidents. All example dispatch, radio and fleet systems are fictional. No connection to emergency services. Use only synthetic or approved redacted inputs.
+At 09:12, a new version of the dispatch gateway goes out. Seven minutes later, the API stops responding. Would you roll back the release?
 
-[Interactive demo](https://relay-ai-threadripper.vercel.app/?demo=1) · [Investigation dashboard](https://relay-ai-threadripper.vercel.app/)
+That’s the first case you’ll see in [Relay](https://relay-ai-threadripper.vercel.app/). I built it so I could trace a suggested cause back to the exact log lines that support it.
 
-## Compare two explanations and question the evidence
+[Try the guided demo](https://relay-ai-threadripper.vercel.app/?demo=1) and click **Remove E4 + E5**. Those two lines mention a pool timeout and an exhausted pool. Without them, the outage is still critical, but Relay changes its diagnosis to *Unresolved*. Even with both lines present, we still don’t know whether the release caused the pool to fill up.
 
-[Open the mixed incident](https://relay-ai-threadripper.vercel.app/?mixed=1). In **Hypotheses**, compare the pool errors at E3 and E4 with the HTTP 429 at E2. The bars count direct phrase matches among the six runbooks. They are not confidence estimates. The reviewer withholds tied leading diagnoses, rejected citations and candidates with conflicting negation or test markers. Related events can have multiple causes.
+## What happens when two things go wrong?
 
-Click each **Agent workflow** stage for its purpose and recorded output. The server streams stage completions and elapsed time including orchestration overhead. The bundled examples use local rules. Select **Documents → Load sample SOP** and ask **When do we notify the database engineer?** Expand D1 to compare the response with its source. Demo chat is extractive and keyword-based. To use the model, create a live investigation, attach a runbook before submitting or open Documents on the live result.
+In the [second case](https://relay-ai-threadripper.vercel.app/?mixed=1), an upstream service returns HTTP 429 just before the database errors start. Open **Hypotheses** to see the evidence for each explanation. Two lines point to the connection pool and one points to throttling. Both problems could be real.
 
-### Data flow and limits
+I chose to show the matching lines and their counts. I don’t have enough labeled incidents to turn those counts into meaningful probabilities.
 
-- Text and Markdown attachments are split at paragraph boundaries and into chunks of up to 780 characters. Files are limited to 100 KB each and 180 total passages. Uploaded files are held in tab memory. Clear files and chat to remove them. Reports you download can include chat answers and cited text.
-- In live mode, a weighted lexical search shortlists up to five passages. The backend embeds those passages and the query, ranks by cosine similarity and keeps up to three. These passages inform the response planner and question answering. The existing curated runbook library remains in pgvector. Attachment embeddings are request-scoped.
-- POST /api with logs, question, optional turns and passages requires the operator token. The model sees up to four previous exchanges, at most 16 event excerpts, matched runbooks and retrieved passages. Source prefixes E, R and D identify events, built-in runbooks and attachments. The server checks that cited IDs exist. This does not establish that every generated claim follows from its citations.
-- The interface keeps up to 20 exchanges for the active incident. Chat and uploaded passages are omitted from database history, although generated agent notes may contain excerpts. Use redacted examples. Provider quotas apply to live mode.
+You can also open **Documents**, load the sample runbook and ask *“When do we notify the database engineer?”* Expand the citation to read the passage Relay used.
 
-## Demonstrate the evidence check in 60 seconds
+The public examples run on rules and keyword search, so you can try them without an account or API key. Live mode uses Groq or OpenAI and requires an operator token. All the incidents here are fictional.
 
-1. Open the guided demo. A deployment precedes an outage, but only E4 and E5 directly support database pool exhaustion.
-2. Choose **Remove E4 + E5**. E6 keeps the priority at P1. The diagnosis becomes unresolved because the evidence for a specific failure mode disappeared.
-3. Restore the logs, select stage 03 to inspect retrieval, then stage 05 to inspect evidence review. Select stage 07 and open the report. Filter to cited events and download the report.
-4. For a different case, run the radio bridge sample from New investigation. Leave the operator field empty for the server demo. Live mode requires private credentials.
+## How it works
 
-The guided view recalculates browser rules locally. It does not send model requests or save experiments in history. Only live mode uses the model, embedding service and private PostgreSQL history.
+The [Next.js dashboard](app/dashboard.ts) sends the logs to [FastAPI](api/index.py). The server streams results as each of the seven [LangGraph stages](relay/engine.py) finishes. Click a stage to see what it produced.
 
-## Two-minute walkthrough
+The first two stages assign a priority and put events in order. Each event keeps its original line number, so you can find it again in the source file. The next two retrieve runbooks and propose an explanation. In live mode, the model can [inspect a log entry or refine its search](relay/provider.py) before it answers.
 
-Open Relay.html in Chrome or Edge. No installation, credit card or network required. Start with Dispatch API latency and switch to Cited only. E4 and E5 document pool exhaustion. E1 shows a deployment but does not establish causality. Click Report to save the evidence as plain text.
+The evidence reviewer is where I put the strictest checks. A citation has to exist and match a symptom in the proposed runbook. If two explanations tie for the lead, Relay leaves the case open. The last two stages suggest a check and write a report. Relay never makes changes to the affected service.
 
-Choose New investigation and run the radio bridge scenario. Then try the packet loss case. The reviewer withholds a diagnosis when the six runbooks cannot support it. Open History and Benchmarks. The twelve cases are regression checks, not a general accuracy estimate. The offline version replays stages using browser rules. Browser storage may be disabled for local files.
+### Where it falls short
 
-## Architecture
+Relay knows six failure modes. Its phrase matching can miss unfamiliar wording, and two copies of the same error can give one explanation more weight than it deserves. A useful next test would be to replay a noisy incident with duplicate logs and see whether the ranking changes.
 
-Next.js App Router mounts a TypeScript dashboard with Tailwind CSS and shared styles. The standalone export uses the same dashboard and a TypeScript implementation of the demo rules. POST /api receives service, logs and optional live. FastAPI streams seven newline-delimited JSON step objects followed by a result or an error. GET /api?op=benchmark runs the demo suite. GET /api?op=history requires operator authorization.
+The [12 test cases](relay/evaluation.py) check the expected diagnosis and the exact event IDs cited by the rules. Six deliberately expect *Unresolved*. They tell me when a code change breaks familiar cases. They don’t tell me how often the model would get a real outage right.
 
-LangGraph orchestrates seven nodes. Live mode adds LangChain and Groq or OpenAI to every role.
+## Run it locally
 
-| Role | Responsibility |
-|---|---|
-| Triage | Assign priority from the highest logged level and summarize impact |
-| Timeline analyst | Preserve line IDs, order compatible timestamps and flag gaps |
-| Knowledge retrieval | Merge exact phrase matches with pgvector cosine results and a model-refined search |
-| Hypothesis analyst | Inspect an observation or retrieve more context, then propose a cited hypothesis within three tool rounds |
-| Evidence reviewer | Reject unknown or mismatched citations and simple negations. An independent model can veto a match |
-| Response planner | Select reviewed runbook instructions and suggest a read-only check |
-| Report writer | Assemble a deterministic handoff with evidence and a model-generated follow-up question |
+For the quickest look, download [Relay.html](Relay.html) and open it in a browser. It works offline.
 
-Only role notes are model commentary. Check them independently. Evidence validation is lexical and cannot prove causality. Multiple simultaneous faults, time zones, contradictory logs and unfamiliar wording can defeat these heuristics. Equally ranked leading hypotheses are withheld in demo mode. No remediation executes. No model call runs in demo mode.
+To run the full app, I used Python 3.12 and Node.js 24. From the repository root, start the API in PowerShell or a terminal with a virtual environment activated.
 
-## Local development
-
-Use Python 3.12 and Node 24. From the repository root in Windows PowerShell, use two terminals.
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt httpx
-.venv\Scripts\python -m uvicorn api.index:app --port 8000
+```sh
+python -m pip install -r requirements.txt
+python -m uvicorn api.index:app --port 8000
 ```
 
-```powershell
+In a second terminal, start the dashboard.
+
+```sh
 npm ci
 npm run dev
 ```
 
-Visit http://localhost:3000. Without LangGraph the FastAPI demo can use the sequential runner. Live mode requires all dependencies. Run npm run build before release. The Node dependency lock is included.
+Open [localhost:3000](http://localhost:3000). Leave the operator token blank for demo mode.
 
-## Deployment and live setup
+<details>
+<summary>Connect Supabase and a model provider</summary>
 
-1. Import the repository root as a Next.js project in Vercel Hobby. The single Python function lives at api/index.py. Start without secrets. Check /api for ready and test the sample case, streamed response, report and benchmarks. Check build size, function duration and usage in Vercel before enabling live runs. If the Python bundle exceeds plan limits, deploy Relay.html as index.html in a separate static project for a demo-only portfolio link.
-2. For optional live testing create a dedicated Supabase project, run schema.sql as database owner in the SQL editor and use a TLS PostgreSQL connection string from Connect. The private relay schema uses row level security. Seed with the owner, keep runtime grants limited to usage on relay and extensions, select on books, select and insert on runs, sequence usage and corresponding RLS policies if using a restricted role. Never expose database access to the frontend.
-3. Choose one provider below. Store secrets in the server environment, never in Git, browser code or chat. Set DATABASE_URL to the project's PostgreSQL pooler URI and RELAY_TOKEN to an independent random operator password. Only this operator password goes into the Live mode form. The default demo needs no environment variables.
-   - **Groq and Supabase** — Set RELAY_PROVIDER=groq, GROQ_API_KEY and SUPABASE_URL. The default GROQ_MODEL is openai/gpt-oss-20b. Deploy supabase/functions/relay-embed with the included Supabase config. This function checks a custom bearer secret instead of a Supabase JWT. Generate a separate random RELAY_EMBED_SECRET of at least 32 characters and set the same value in Supabase Edge Function secrets and the FastAPI environment. The function rejects requests when unconfigured. It uses GTE-small with a separate 384-dimensional index table.
-   - **OpenAI** — Set RELAY_PROVIDER=openai and OPENAI_API_KEY. OPENAI_MODEL defaults to gpt-4.1-mini. Embeddings use text-embedding-3-small in the 1536-dimensional books table.
-   - From a shell with the server variables set, run `python -m relay.provider` to seed the six runbooks. Empty indexes are seeded on first live search. The first request can take longer. Each full investigation makes 8–9 chat requests plus embedding calls. Free-tier quotas may be reached even with one long case. Review provider costs before enabling live mode.
-4. Redeploy and enter only the operator token in Live mode. Use synthetic logs. Expect multiple paid calls per case. An empty token runs the demo. Verify that a saved investigation appears in private history and that invalid authorization returns 403. Streaming relies on the client connection. A disconnect or provider timeout may interrupt the run.
-5. This is single-operator software. Live logs go to your selected inference and embedding providers and completed records persist in PostgreSQL until removed. History returns the newest 20. Demo storage keeps up to 20 runs per browser. Before wider use add individual authentication, per-user isolation, rate limits, retention controls, redaction, spending controls and monitoring. Keep the public portfolio deployment in demo mode.
+Run [schema.sql](schema.sql) in a dedicated Supabase project. The tables live in the private `relay` schema with row-level security enabled. Use a TLS pooler connection for `DATABASE_URL`. A restricted runtime role needs schema access, runbook reads, history reads and inserts, sequence access and matching policies. Seed the runbooks separately with a role that can write them.
 
-## Verification
+Set the variables in the API process or in Vercel’s production settings. [The example file](.env.example) lists the names. Generate a random `RELAY_TOKEN` for the operator. This is the only secret you enter in the dashboard.
+
+- **Groq** — Set `RELAY_PROVIDER=groq`, `GROQ_API_KEY` and `SUPABASE_URL`. The default model is `openai/gpt-oss-20b`. Deploy [relay-embed](supabase/functions/relay-embed/index.ts) with the included Supabase configuration. Set the same random `RELAY_EMBED_SECRET` of at least 32 characters in FastAPI and the Edge Function secrets. The function checks this secret itself. GTE-small produces 384-dimensional vectors.
+- **OpenAI** — Set `RELAY_PROVIDER=openai` and `OPENAI_API_KEY`. The defaults are `gpt-4.1-mini` and `text-embedding-3-small`. The 1,536-dimensional vectors go into a separate table.
+
+Run `python -m relay.provider` with the server variables set to seed the runbooks. Otherwise the first live search attempts to seed an empty table. An investigation usually makes eight or nine chat requests plus embedding calls. Check your provider limits before running several cases.
+
+On Vercel, deploy the repository root as a Next.js project. Redeploy after changing environment variables. Check `/api` for readiness, then try a synthetic case and look for its report in private history.
+
+</details>
+
+<details>
+<summary>What gets sent and saved?</summary>
+
+Use synthetic or redacted logs. The interface accepts up to 200 lines or 10,000 characters. Live mode sends incident data to the configured providers. Completed live reports stay in PostgreSQL until removed. The operator token grants access to the latest 20 reports. This is a single-operator app. Demo history stays in the browser.
+
+Text and Markdown attachments stay in the current tab. Each file can be up to 100 KB, with a combined limit of 180 passages. The browser splits text into passages of up to 780 characters and shortlists five using keyword overlap. In live mode, the server sends those passages for embedding and keeps up to three by cosine similarity. The six built-in runbooks use pgvector separately.
+
+[Follow-up questions](relay/questions.py) can use the last four exchanges, up to 16 log excerpts and relevant references. Citations beginning with E point to events, R to built-in runbooks and D to uploaded documents. Relay checks that the IDs exist. You still need to read the source to judge the answer.
+
+Chat and raw attachment passages are omitted from database history. Generated notes and downloaded reports can contain excerpts.
+
+</details>
+
+<details>
+<summary>Run the tests</summary>
 
 ```sh
 python -m tests.check
+npm ci --prefix tests/pg
+python -m tests.live
 npm run offline
 node tests/offline.mjs
 npm run build
@@ -90,12 +94,8 @@ python -m playwright install chromium
 python tests/browser.py
 ```
 
-The included GitHub Actions workflow runs these checks without paid credentials. The Node test exercises the exported script with simulated DOM controls. Playwright checks actual layouts at 390 and 1280 pixels. Benchmark latency excludes UI animation. Run live provider checks separately before claiming a deployed AI system.
+Despite its name, `tests.live` uses mocked provider responses and a temporary PGlite database on port 55437. It exercises tool calls, vector retrieval, follow-up questions and history without spending API credits.
 
-## Integration testing without credentials
+The browser tests run at 390 and 1280 pixels. Set `RELAY_URL` to the running dashboard to test the connected app. Otherwise they open the standalone export. Run `npm run offline` after editing the dashboard, sample cases or runbooks.
 
-Run `npm ci --prefix tests/pg` followed by `python -m tests.live`. This spins up disposable PGlite with the pgvector extension on loopback port 55437. It runs schema.sql, seeds deterministic test vectors, invokes the seven-node graph through FastAPI and verifies the saved report via private history. A mocked HTTP transport supplies simulated tool calls for both providers. No real embedding quality, hosted database, TLS, provider latency or cloud costs are measured.
-
-The benchmark suite in relay/evaluation.py covers all six runbooks plus six cases where the diagnosis should be withheld. It compares the predicted label and ordered evidence IDs against hand-written expectations. Run npm run offline after changing cases or runbooks. The UI accepts UTF-8 .txt and .log files with up to 200 lines and 10,000 characters. Check imported contents before submitting.
-
-The GitHub workflow performs both browser checks. Set RELAY_URL to the running Next.js origin to exercise the connected demo locally. The optional CHROME_PATH variable selects an installed Chromium executable.
+</details>
