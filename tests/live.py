@@ -14,6 +14,7 @@ calls = []
 
 def respond(req):
     body = json.loads(req.content)
+    assert body["tool_choice"] == "required" and not body["parallel_tool_calls"]
     names = [t["function"]["name"] for t in body["tools"]]
     if "Assessment" in names:
         name, args = (
