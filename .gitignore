@@ -1,0 +1,11 @@
+.env*
+!.env.example
+node_modules/
+.next/
+.vercel/
+.codex/
+.venv/
+__pycache__/
+*.zip
+*.tsbuildinfo
+next-env.d.ts
