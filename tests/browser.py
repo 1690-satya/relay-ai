@@ -1,0 +1,43 @@
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH"))
+    for width in (390, 1280):
+        page = browser.new_page(viewport=dict(width=width, height=900))
+        page.set_default_timeout(5000)
+        page.on("pageerror", lambda e: print(e))
+        page.goto(os.getenv("RELAY_URL", Path("Relay.html").resolve().as_uri()))
+        page.wait_for_selector("#filter")
+        assert page.evaluate("document.body.scrollWidth<=innerWidth")
+        if os.getenv("RELAY_CAPTURE"):
+            page.screenshot(path=f"/tmp/relay{width}.png", full_page=True)
+        page.click("#filter")
+        assert page.locator(".event:visible").count() == 2
+        page.click("#new")
+        page.set_input_files(
+            "#importLog",
+            dict(
+                name="sample.log",
+                mimeType="text/plain",
+                buffer=b"12:30 ERROR ENOTFOUND",
+            ),
+        )
+        page.wait_for_selector("#msg:text('Check the log')")
+        assert page.input_value("#logs") == "12:30 ERROR ENOTFOUND"
+        assert page.evaluate("document.body.scrollWidth<=innerWidth")
+        page.select_option("#preset", "1")
+        page.click("form .primary")
+        page.wait_for_selector("h2:text('Certificate expiry')")
+        with page.expect_download() as dl:
+            page.click("#report")
+        assert "E3" in dl.value.path().read_text()
+        page.reload()
+        page.click("#History")
+        page.click("#list0")
+        page.click("#Benchmarks")
+        page.wait_for_selector("h2:text('12 / 12')")
+        page.wait_for_selector("p:text('12 / 12 citation sets correct')")
+        print(width, "passed")
+    browser.close()

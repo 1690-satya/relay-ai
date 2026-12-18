@@ -1,0 +1,30 @@
+name: Verify Relay
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt httpx playwright
+      - run: python -m tests.check
+      - run: npm ci && npm run build
+      - run: npm ci --prefix tests/pg && python -m tests.live
+      - run: npm run offline && node tests/offline.mjs
+      - run: python -m playwright install --with-deps chromium && python tests/browser.py
+      - name: Browser checks against production server
+        run: |
+          python -m uvicorn api.index:app &
+          server=$!
+          npm start -- -H 127.0.0.1 &
+          web=$!
+          trap 'kill "$server" "$web" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/ >/dev/null
+          RELAY_URL=http://127.0.0.1:3000 python tests/browser.py

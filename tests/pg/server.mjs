@@ -1,0 +1,10 @@
+import { PGlite } from "@electric-sql/pglite";
+import { vector } from "@electric-sql/pglite-pgvector";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import fs from "node:fs";
+const db = new PGlite({ extensions: { vector } });
+await db.exec("create role anon; create role authenticated;");
+await db.exec(fs.readFileSync("schema.sql", "utf8"));
+const server = new PGLiteSocketServer({ db, maxConnections: 10, port: 55437, host: "127.0.0.1" });
+await server.start();
+console.log("ready");

@@ -1,0 +1,808 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relay · Incident intelligence</title><style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #090f19;
+  color: #eff4fc;
+  font:
+    15px/1.5 Arial,
+    Helvetica,
+    sans-serif;
+  color-scheme: dark;
+}
+#root {
+  max-width: 1380px;
+  margin: auto;
+}
+header,
+nav,
+strong,
+.row,
+.top,
+.actions,
+.stage,
+.event {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header {
+  height: 80px;
+  padding: 0 5%;
+  border-bottom: 1px solid #243042;
+}
+strong {
+  font-size: 24px;
+  letter-spacing: -1px;
+  gap: 8px;
+}
+svg,
+label,
+.mode,
+.done i,
+.sel,
+.thin {
+  color: #61e3c2;
+}
+nav {
+  margin-left: 6%;
+  height: 100%;
+}
+button,
+select,
+input,
+textarea {
+  color: inherit;
+  font: inherit;
+  background: #172233;
+  border: 1px solid #304055;
+  border-radius: 9px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+button {
+  font-size: 14px;
+  font-weight: 600;
+}
+button:hover {
+  filter: brightness(1.2);
+  border-color: #61e3c2;
+}
+nav button,
+.thin {
+  background: none;
+  border: none;
+  color: #abb8ce;
+}
+nav button {
+  height: 100%;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.sel {
+  border-color: currentColor;
+}
+.mode,
+em {
+  font-size: 12px;
+  font-weight: bold;
+  background: #113632;
+  border-radius: 20px;
+  padding: 5px 11px;
+  font-style: normal;
+  color: #7ceacb;
+}
+.mode {
+  margin-left: auto;
+}
+.mode:before {
+  content: "●  ";
+}
+main {
+  padding: 40px 5%;
+}
+.top,
+.row {
+  justify-content: space-between;
+}
+.top {
+  margin-bottom: 25px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  letter-spacing: -1.25px;
+  font-weight: bold;
+  margin: 6px 0 22px;
+  line-height: 1.2;
+}
+.top h1 {
+  margin-bottom: 0;
+}
+.primary {
+  background: #68e7c6;
+  color: #052521;
+  border-color: #68e7c6;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: 22px;
+}
+section {
+  padding: 25px;
+  border-radius: 16px;
+  border: 1px solid #273446;
+  background: #101a29;
+  margin-bottom: 20px;
+}
+.finding {
+  background:
+    radial-gradient(ellipse at top right, #12413f55, transparent 65%), #111e2c;
+  border-color: #2a5055;
+}
+h2 {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+  margin-top: 14px;
+  font-weight: bold;
+}
+h3 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+}
+label,
+code,
+b {
+  font: 12px monospace;
+  letter-spacing: 1px;
+}
+code,
+small {
+  color: #97aac2;
+}
+p {
+  color: #bac9db;
+  line-height: 1.65;
+  margin: 8px 0 0;
+}
+.rule,
+.score {
+  border-top: 1px solid #29394a;
+  margin: 19px 0;
+}
+.event {
+  border-top: 1px solid #223044;
+  padding: 13px 8px;
+  font-size: 14px;
+  color: #d5dfed;
+}
+.event span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.event code {
+  min-width: 32px;
+}
+.event b {
+  min-width: 68px;
+  font-weight: bold;
+}
+.source {
+  background: #12333388;
+  box-shadow: inset 2px 0 #5ae6c1;
+}
+.filtered .event:not(.source) {
+  display: none;
+}
+#events,
+.track {
+  margin-top: 16px;
+}
+.INFO {
+  color: #8bbafa;
+}
+.WARN,
+.amber {
+  color: #ffc675;
+}
+.ERROR,
+.CRITICAL {
+  color: #ff8d97;
+}
+.thin {
+  font-size: 13px;
+  padding: 6px;
+}
+.stage {
+  position: relative;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.stage:not(:last-child):before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  bottom: -50%;
+  width: 1px;
+  background: #31535b;
+}
+i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #305452;
+  border-radius: 50%;
+  background: #142435;
+  position: relative;
+  font-style: normal;
+}
+.done i {
+  background: #103635;
+}
+.current i {
+  border-color: #76abff;
+}
+small {
+  font-size: 13px;
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+}
+.wide,
+select,
+input,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 15px;
+}
+input,
+textarea,
+select {
+  margin: 8px 0 16px;
+  cursor: auto;
+}
+textarea {
+  font: 14px/1.7 monospace;
+}
+summary {
+  cursor: pointer;
+  color: #7ceacb;
+  margin-top: 15px;
+}
+.score {
+  padding-top: 15px;
+}
+.running {
+  max-width: 730px;
+  margin: auto;
+}
+form .actions {
+  margin-top: 20px;
+}
+h1,
+h2,
+p,
+button,
+small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 880px) {
+  .grid {
+    display: block;
+  }
+  .top {
+    align-items: start;
+    flex-direction: column;
+  }
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 16px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    gap: 0;
+    justify-content: space-between;
+  }
+  nav button {
+    padding: 12px 3px;
+    font-size: 13px;
+  }
+  main {
+    padding: 25px 4%;
+  }
+  section {
+    padding: 16px;
+  }
+  .event {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .event b {
+    min-width: 60px;
+    font-size: 11px;
+  }
+  .actions {
+    gap: 8px;
+  }
+  button {
+    padding: 10px;
+  }
+  .row {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  h2 {
+    font-size: 22px;
+  }
+  .event code {
+    min-width: 26px;
+  }
+}
+#importLog {
+  width: auto;
+  max-width: 100%;
+  font-size: 13px;
+}
+#importLog::file-selector-button {
+  cursor: pointer;
+  color: #61e3c2;
+  background: transparent;
+  border: none;
+  margin-right: 8px;
+}
+</style><div id="root"></div><script>const data={"suite": [["Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "Database pool exhaustion", ["E4", "E5"]], ["Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected", "Certificate expiry", ["E3"]], ["Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale", "Consumer backlog", ["E2", "E3"]], ["Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested", "Unresolved", []], ["Audio transcoder", "12:07 ERROR OOMKilled\n12:06 INFO Worker started", "Memory exhaustion", ["E1"]], ["Map tiles", "WARN HTTP 429\nERROR Too many requests", "Upstream throttling", ["E1", "E2"]], ["Asset tracker", "INFO Query started\n\nERROR NXDOMAIN on service lookup", "Name resolution failure", ["E3"]], ["Negated timeout", "WARN No pool timeout observed", "Unresolved", []], ["Healthy recovery", "INFO Certificate expired alert resolved", "Unresolved", []], ["Conflicting symptoms", "ERROR ENOTFOUND\nERROR Heap exhausted", "Unresolved", []], ["Misleading identifier", "INFO User 14290 logged in", "Unresolved", []], ["Load test", "INFO Memory pressure test\nWARN Test only, out of memory", "Unresolved", []]], "cases": [["Dispatch API latency", "Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested"], ["Radio link handshake failures", "Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected"], ["Delayed location updates", "Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale"], ["Unclassified packet loss", "Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested"]], "roles": ["Triage", "Timeline analyst", "Knowledge retrieval", "Hypothesis analyst", "Evidence reviewer", "Response planner", "Report writer"], "books": [["Database pool exhaustion", ["pool exhausted", "too many connections", "pool timeout"], "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity."], ["Certificate expiry", ["certificate expired", "cert has expired", "certificate has expired"], "Check the certificate chain and expiry at each edge. Prepare a reviewed renewal and verify TLS handshakes."], ["Consumer backlog", ["consumer lag", "queue backlog", "queue depth"], "Compare arrival and processing rates. Inspect stalled consumers and dead letters before replay."], ["Memory exhaustion", ["oomkilled", "out of memory", "heap exhausted"], "Inspect container limits and allocation profiles. Compare memory use with the previous release."], ["Upstream throttling", ["429", "rate limit", "too many requests"], "Inspect provider quotas and retry volume. Review backoff and retry budgets."], ["Name resolution failure", ["nxdomain", "enotfound", "dns failure"], "Compare resolver responses and record changes. Verify names from the affected network."]], "sample": {"service": "Dispatch gateway", "logs": "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "trace": [{"role": "Triage", "detail": "P1 assigned"}, {"role": "Timeline analyst", "detail": "7 events ordered"}, {"role": "Knowledge retrieval", "detail": "1 runbook matched"}, {"role": "Hypothesis analyst", "detail": "Database pool exhaustion"}, {"role": "Evidence reviewer", "detail": "2 citations accepted"}, {"role": "Response planner", "detail": "Review steps prepared"}, {"role": "Report writer", "detail": "Report assembled"}], "events": [{"id": "E1", "line": "09:12 INFO Gateway release 4.8 rolled out", "level": "INFO"}, {"id": "E2", "line": "09:14 INFO Dispatch request volume stable", "level": "INFO"}, {"id": "E3", "line": "09:16 WARN Database connections 98% in use", "level": "WARN"}, {"id": "E4", "line": "09:17 ERROR Pool timeout after 5000 ms", "level": "ERROR"}, {"id": "E5", "line": "09:18 ERROR Connection pool exhausted on dispatch-db", "level": "ERROR"}, {"id": "E6", "line": "09:19 CRITICAL Dispatch API unavailable in zone B", "level": "CRITICAL"}, {"id": "E7", "line": "09:21 WARN Failover requested", "level": "WARN"}], "severity": "P1", "candidates": ["Database pool exhaustion"], "hypothesis": "Database pool exhaustion", "refs": ["E4", "E5"], "valid": true, "action": "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity.", "summary": "Dispatch gateway \u00b7 P1 \u00b7 7 observations. Database pool exhaustion is consistent with E4, E5. Confirm causality before intervening."}}
+
+
+
+
+
+
+
+
+
+const escapeText = (s        ) =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const h = escapeText;
+const wait = (n        ) => new Promise((resolve) => setTimeout(resolve, n));
+function local(service        , logs        )         {
+  const levels = ["INFO", "WARN", "ERROR", "CRITICAL"];
+  const events = logs
+    .split(/\r?\n/)
+    .map((line, i) => {
+      const code =
+        line
+          .toUpperCase()
+          .match(/\b(INFO|WARN(?:ING)?|ERROR|CRITICAL|FATAL)\b/)?.[0] || "INFO";
+      return {
+        id: "E" + (i + 1),
+        line: line.trim(),
+        level:
+          code === "FATAL" ? "CRITICAL" : code === "WARNING" ? "WARN" : code,
+      };
+    })
+    .filter((e) => e.line);
+  const stamp = /^(?:\d{4}-\d\d-\d\d[T ])?\d\d:\d\d(?::\d\d)?/;
+  if (events.every((e) => stamp.test(e.line)))
+    events.sort((a, b) =>
+      a.line.match(stamp) [0].localeCompare(b.line.match(stamp) [0]),
+    );
+  const severity =
+    "P" + (4 - Math.max(...events.map((e) => levels.indexOf(e.level))));
+  const hits = data.books
+    .map(([name, terms, action]) => ({
+      name: String(name),
+      action: String(action),
+      rows: events.filter((e) =>
+        (terms            ).some((t) =>
+          new RegExp("\\b" + t + "\\b", "i").test(e.line),
+        ),
+      ),
+    }))
+    .filter((b) => b.rows.length)
+    .sort((a, b) => b.rows.length - a.rows.length)
+    .slice(0, 3);
+  const top = hits[0],
+    valid =
+      !!top &&
+      hits[1]?.rows.length !== top.rows.length &&
+      top.rows.every(
+        (e) => !/\b(no|not|never|resolved|false|test|without)\b/i.test(e.line),
+      );
+  const refs = valid ? top.rows.map((e) => e.id) : [],
+    hypothesis = valid ? top.name : "Unresolved";
+  const details = [
+    severity + " assigned",
+    events.length + " events ordered",
+    hits.length === 1 ? "1 runbook matched" : hits.length + " runbooks matched",
+    top?.name || "Unresolved",
+    valid ? refs.length + " citations accepted" : "Evidence insufficient",
+    "Review steps prepared",
+    "Report assembled",
+  ];
+  return {
+    service,
+    logs,
+    events,
+    severity,
+    valid,
+    hypothesis,
+    refs,
+    candidates: hits.map((b) => b.name),
+    trace: data.roles.map((role, i) => ({ role, detail: details[i] })),
+    action: valid
+      ? top.action
+      : "Collect correlated traces, recent changes and service metrics before recommending a fix.",
+    summary:
+      service +
+      " · " +
+      severity +
+      " · " +
+      events.length +
+      " observations. " +
+      (valid
+        ? hypothesis +
+          " is consistent with " +
+          refs.join(", ") +
+          ". Confirm causality before intervening."
+        : "Insufficient evidence for a supported hypothesis."),
+  };
+}
+function mount(root             , offline = false) {
+  let r         = data.sample,
+    token = "",
+    title = "Dispatch API latency",
+    saved           = [];
+  try {
+    saved = JSON.parse(localStorage.getItem("relay1") || "[]");
+  } catch {}
+  const find =                                      (id        ) =>
+    root.querySelector   ("#" + id) ;
+  const button = (id        , label        , cls = "") =>
+    '<button id="' + id + '" class="' + cls + '">' + label + "</button>";
+  const on = (id        , fn            ) => {
+    find(id).onclick = fn;
+  };
+  function frame(tab        , body        ) {
+    root.innerHTML = `<header><strong><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M2 17h5l4-11 6 20 5-17 4 8h6"/></svg>Relay</strong><nav>${["Investigation", "History", "Benchmarks"].map((t) => button(t, t, tab === t ? "sel" : "")).join("")}</nav><span class="mode">${offline ? "Offline demo" : r.live ? "Live AI" : "Credit-free demo"}</span></header><main>${body}</main>`;
+    on("Investigation", home);
+    on("History", historyPage);
+    on("Benchmarks", benchmark);
+  }
+  function trace(steps        ) {
+    return data.roles
+      .map(
+        (role, i) =>
+          `<div class="stage ${steps[i] ? "done" : i === steps.length ? "current" : ""}"><i>${steps[i] ? "✓" : i + 1}</i><div>${role}<small>${h(steps[i]?.detail || (i === steps.length ? "Running…" : "Queued"))}</small></div></div>`,
+      )
+      .join("");
+  }
+  function home() {
+    const events = r.events
+      .map(
+        (e) =>
+          `<div class="event ${r.refs.includes(e.id) ? "source" : ""}"><code>${h(e.id)}</code><b class="${e.level}">${e.level}</b><span>${h(e.line.replace(/\b(INFO|WARN(?:ING)?|ERROR|CRITICAL|FATAL)\b/i, ""))}</span></div>`,
+      )
+      .join("");
+    frame(
+      "Investigation",
+      `<div class="top"><div><label>INCIDENT WORKSPACE &nbsp; / &nbsp; ${r.date ? new Date(r.date).toLocaleString() : "SAMPLE 01"}</label><h1>${h(title)}</h1></div><div class="actions">${button("report", "↓ &nbsp; Report")}${button("new", "+ &nbsp; New investigation", "primary")}</div></div>
+ <div class="grid"><div><section class="finding"><div class="row"><label>LEADING HYPOTHESIS</label><em class="${r.valid ? "" : "amber"}">${r.valid ? "✓ Evidence matched" : "Review required"}</em></div><h2>${h(r.hypothesis)}</h2><p>${h(r.summary)}</p><div class="rule"></div><label>RECOMMENDED NEXT STEP</label><p>${h(r.action)}</p></section>
+ <section><div class="row"><h3>Event timeline <code>${r.events.length}</code></h3>${button("filter", "Cited only · " + r.refs.length, "thin")}</div><div id="events">${events}</div></section></div>
+ <aside><section><div class="row"><h3>Agent execution</h3><em>7 / 7</em></div><div class="track">${trace(r.trace)}</div>${button("rerun", "↻ &nbsp; Review & rerun", "wide")}</section><section><h3>Retrieved runbooks</h3>${r.candidates.map((c) => "<p>• &nbsp;" + h(c) + "</p>").join("") || "<p>No matches</p>"}</section></aside></div>`,
+    );
+    on("new", () => form(false));
+    on("rerun", () => form(true));
+    on("filter", () => {
+      const active = find("events").classList.toggle("filtered");
+      find("filter").textContent = active
+        ? "Show all"
+        : "Cited only · " + r.refs.length;
+    });
+    if (!r.refs.length) find                   ("filter").disabled = true;
+    on("report", () => {
+      const text = [
+        "Relay incident report",
+        r.live ? "AI assisted" : "Rule-based demo",
+        r.date || "Sample",
+        r.summary,
+        "Next step",
+        r.action,
+        "Retrieved runbooks",
+        ...r.candidates,
+        "Evidence (* cited)",
+        ...r.events.map(
+          (e) => (r.refs.includes(e.id) ? "* " : "") + e.id + " " + e.line,
+        ),
+        "Execution",
+        ...r.trace.map((t) => t.role + " — " + t.detail),
+      ].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+      a.download = "Relay-report.txt";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+  }
+  function form(reuse         ) {
+    frame(
+      "Investigation",
+      `<h1>New investigation</h1><section><form id="form">Sample scenario<select id="preset"><option value="">Custom logs</option>${data.cases.map(([t], i) => '<option value="' + i + '">' + t + "</option>").join("")}</select>Service<input id="service" required maxlength="80"><div class="row">Event log<input type="file" id="importLog" aria-label="Import a text log" accept=".txt,.log,text/plain"></div><textarea id="logs" rows="9" required maxlength="10000" placeholder="09:15 ERROR Pool timeout"></textarea>
+ <p>Use synthetic or redacted data. Demo history stays in this browser when storage is available.</p>
+ ${offline ? "" : `<details><summary>Live mode · optional</summary><p>Entering a token enables calls to the configured AI provider (charges may apply) and saves the logs to Supabase. Clear it to use demo mode.</p><input type="password" autocomplete="off" id="token" placeholder="Operator token"></details>`}
+ <p id="msg"></p><div class="actions"><button class="primary">Run investigation →</button><button type="button" id="cancel">Cancel</button></div></form></section>`,
+    );
+    const service = find                  ("service"),
+      logs = find                     ("logs"),
+      preset = find                   ("preset");
+    const file = find                  ("importLog");
+    file.onchange = async () => {
+      const item = file.files?.[0];
+      if (!item) return;
+      const warning = find("msg");
+      if (item.size > 40000) {
+        warning.textContent = "Choose a UTF-8 log under 40 KB.";
+        return;
+      }
+      const content = await item.text();
+      if (
+        content.length > 10000 ||
+        content.includes("\0") ||
+        content.split("\n").length > 200
+      ) {
+        warning.textContent =
+          "Choose plain text up to 10,000 characters and 200 lines.";
+        return;
+      }
+      logs.value = content;
+      warning.textContent =
+        "Check the log for sensitive values before running.";
+    };
+    if (reuse) {
+      service.value = r.service;
+      logs.value = r.logs;
+    }
+    preset.onchange = () => {
+      const c = preset.value ? data.cases[+preset.value] : null;
+      service.value = c?.[1] || "";
+      logs.value = c?.[2] || "";
+    };
+    on("cancel", home);
+    find("form").onsubmit = (e) => {
+      e.preventDefault();
+      if (
+        !logs.value.trim() ||
+        !service.value.trim() ||
+        logs.value.split("\n").length > 200
+      ) {
+        find("msg").textContent = "Enter a service and 1–200 lines.";
+        return;
+      }
+      token = offline ? "" : find                  ("token").value;
+      run(service.value.trim(), logs.value);
+    };
+  }
+  async function run(service        , logs        ) {
+    const steps         = [];
+    root.innerHTML =
+      '<main class="running"><label>' +
+      (offline
+        ? "OFFLINE DEMO · STEP REPLAY"
+        : token
+          ? "LIVE · AI"
+          : "DEMO · FASTAPI") +
+      "</label><h1>Investigating " +
+      h(service) +
+      '</h1><section id="trace">' +
+      trace([]) +
+      "</section></main>";
+    const add = async (step      ) => {
+      steps.push(step);
+      find("trace").innerHTML = trace(steps);
+      await wait(offline ? 310 : 170);
+    };
+    try {
+      let result                    ;
+      if (offline) {
+        result = local(service, logs);
+        for (const step of result.trace) await add(step);
+      } else {
+        const res = await fetch("/api", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+          },
+          body: JSON.stringify({ service, logs, live: !!token }),
+        });
+        if (!res.ok)
+          throw Error(
+            "API " +
+              res.status +
+              " · Check the service, input and operator access.",
+          );
+        const reader = res
+          .body .pipeThrough(new TextDecoderStream())
+          .getReader();
+        let buffer = "";
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          buffer += chunk.value;
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ;
+          for (const line of lines) {
+            const event = JSON.parse(line);
+            if (event.error) throw Error(event.error);
+            if (event.step) await add(event.step);
+            if (event.result) result = event.result;
+          }
+        }
+      }
+      if (!result) throw Error("Incomplete stream");
+      r = { ...result, date: new Date().toISOString(), live: !!token };
+      title = service;
+      if (!token) {
+        saved = [r, ...saved].slice(0, 20);
+        try {
+          localStorage.setItem("relay1", JSON.stringify(saved));
+        } catch {}
+      }
+      home();
+    } catch (err) {
+      find("trace").innerHTML =
+        "<p>" + h(String(err)) + "</p>" + button("back", "Back");
+      on("back", home);
+    }
+  }
+  function historyPage() {
+    frame(
+      "History",
+      '<h1>Investigation history</h1><section><div class="row"><h3>Browser demos</h3>' +
+        button("clear", "Clear demos") +
+        '</div><div id="list"></div></section>' +
+        (offline
+          ? ""
+          : '<section><h3>Private history</h3><input id="key" type="password" placeholder="Operator token">' +
+            button("load", "Load live runs") +
+            '<div id="remote"></div></section>'),
+    );
+    function rows(id        , items          ) {
+      find(id).innerHTML =
+        items
+          .map((x, i) =>
+            button(
+              id + i,
+              h(x.service) +
+                " · " +
+                h(x.hypothesis) +
+                "<small>" +
+                new Date(x.date ).toLocaleString() +
+                "</small>",
+              "wide",
+            ),
+          )
+          .join("") || "<p>No investigations yet.</p>";
+      items.forEach((x, i) =>
+        on(id + i, () => {
+          r = x;
+          title = x.service;
+          home();
+        }),
+      );
+    }
+    rows("list", saved);
+    on("clear", () => {
+      if (confirm("Remove all demo history?")) {
+        saved = [];
+        try {
+          localStorage.removeItem("relay1");
+        } catch {}
+        historyPage();
+      }
+    });
+    if (!offline)
+      on("load", async () => {
+        try {
+          const res = await fetch("/api?op=history", {
+            headers: {
+              Authorization: "Bearer " + find                  ("key").value,
+            },
+            cache: "no-store",
+          });
+          if (!res.ok) throw Error();
+          rows("remote", await res.json());
+        } catch {
+          find("remote").textContent =
+            "Check operator access and server configuration.";
+        }
+      });
+  }
+  async function benchmark() {
+    frame(
+      "Benchmarks",
+      '<h1>Benchmarks</h1><section id="scores">Running…</section>',
+    );
+    const out = find("scores");
+    try {
+      const rows          = offline
+        ? data.suite.map((row) => {
+            const [service, logs, expected, refs] = row
+
+
+
+
+             ;
+            const start = performance.now(),
+              result = local(service, logs);
+            return {
+              service,
+              expected,
+              actual: result.hypothesis,
+              citations: JSON.stringify(result.refs) === JSON.stringify(refs),
+              ms: performance.now() - start,
+            };
+          })
+        : await fetch("/api?op=benchmark", { cache: "no-store" }).then((res) =>
+            res.json(),
+          );
+      out.innerHTML =
+        "<h2>" +
+        rows.filter((x) => x.expected === x.actual).length +
+        " / " +
+        rows.length +
+        " exact matches</h2><p>" +
+        rows.filter((x) => x.citations).length +
+        " / " +
+        rows.length +
+        " citation sets correct · " +
+        rows.filter(
+          (x) => x.expected === "Unresolved" && x.actual === "Unresolved",
+        ).length +
+        " / " +
+        rows.filter((x) => x.expected === "Unresolved").length +
+        " inconclusive cases correctly withheld</p><p>Synthetic demo regression cases · " +
+        (offline ? "browser" : "server") +
+        " processing time. This does not measure live model performance.</p>" +
+        rows
+          .map(
+            (x) =>
+              '<div class="row score"><div>' +
+              h(x.service) +
+              "<small>Expected " +
+              h(x.expected) +
+              " · Got " +
+              h(x.actual) +
+              (x.citations ? " · Citations OK" : " · Citation mismatch") +
+              "</small></div><code>" +
+              x.ms.toFixed(2) +
+              " ms</code></div>",
+          )
+          .join("") +
+        button("again", "Run again");
+      on("again", benchmark);
+    } catch {
+      out.textContent = "Benchmark service unavailable.";
+    }
+  }
+  home();
+}
+;mount(document.getElementById("root"),true)</script></html>

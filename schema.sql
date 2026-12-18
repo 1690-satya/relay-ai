@@ -1,0 +1,11 @@
+create schema if not exists extensions;
+create extension if not exists vector with schema extensions;
+set search_path=public,extensions;
+create schema if not exists relay;
+revoke all on schema relay from public, anon, authenticated;
+create table if not exists relay.books(name text primary key, embedding vector(1536) not null);
+create table if not exists relay.runs(id bigint generated always as identity primary key,created timestamptz default now(),payload jsonb not null);
+alter table relay.books enable row level security;
+alter table relay.runs enable row level security;
+create table if not exists relay.gte_books(name text primary key, embedding vector(384) not null);
+alter table relay.gte_books enable row level security;
