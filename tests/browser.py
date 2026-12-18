@@ -13,6 +13,38 @@ with sync_playwright() as p:
         assert page.evaluate("document.body.scrollWidth<=innerWidth")
         if os.getenv("RELAY_CAPTURE"):
             page.screenshot(path=f"/tmp/relay{width}.png", full_page=True)
+        page.click("#station2")
+        assert "Retrieve runbooks" in page.inner_text("#inspect")
+        page.click("#tabDocuments")
+        page.click("#exampleDoc")
+        page.fill("#question", "When do we notify the database engineer?")
+        page.click("#send")
+        assert "five minutes" in page.inner_text("#conversation")
+        page.click("#conversation summary")
+        page.set_input_files(
+            "#documents",
+            dict(
+                name="radio.md",
+                mimeType="text/markdown",
+                buffer=b"Quartz dispatch escalation requires a supervisor.",
+            ),
+        )
+        page.wait_for_selector("#docList summary:text('radio.md')")
+        page.fill("#question", "Quartz")
+        page.click("#send")
+        assert "supervisor" in page.inner_text("#conversation")
+        page.click("#removeDocs")
+        assert "supervisor" not in page.inner_text("#conversation")
+        page.click("#tabHypotheses")
+        page.click("#compareCase")
+        page.wait_for_selector("h1:text('Dispatch gateway')")
+        page.click("#tabHypotheses")
+        page.click("#chatOther")
+        assert "Upstream throttling" in page.inner_text("#conversation")
+        assert "2 matching" in page.inner_text("#conversation")
+        assert page.evaluate("document.body.scrollWidth<=innerWidth")
+        if os.getenv("RELAY_CAPTURE"):
+            page.screenshot(path=f"/tmp/mixed{width}.png", full_page=True)
         page.click("#guide")
         assert page.evaluate("document.body.scrollWidth<=innerWidth")
         if os.getenv("RELAY_CAPTURE"):

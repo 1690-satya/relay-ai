@@ -1,6 +1,113 @@
 import data from "./data.json";
-type Result = typeof data.sample & { date?: string; live?: boolean };
-type Step = Result["trace"][number];
+type Passage = { id: string; text: string; name: string };
+type Turn = {
+  question: string;
+  answer: string;
+  citations: string[];
+  sources: Record<string, string>;
+};
+type Step = { role: string; detail: string; ms?: number };
+type Alternative = {
+  name: string;
+  hits: string[];
+  excluded: string[];
+  check: string;
+};
+type Result = Omit<typeof data.sample, "trace" | "alternatives"> & {
+  date?: string;
+  live?: boolean;
+  trace: Step[];
+  alternatives?: Alternative[];
+  passages?: Passage[];
+};
+function compare(events: Result["events"]): Alternative[] {
+  return data.books
+    .map(([name, terms, check]) => {
+      const hits: string[] = [],
+        excluded: string[] = [];
+      for (const e of events) {
+        if (
+          (terms as string[]).some((t) =>
+            new RegExp("\\b" + t + "\\b", "i").test(e.line),
+          )
+        ) {
+          (/\b(no|not|never|resolved|false|test|without)\b/i.test(e.line)
+            ? excluded
+            : hits
+          ).push(e.id);
+        }
+      }
+      return { name: String(name), check: String(check), hits, excluded };
+    })
+    .sort((a, b) => b.hits.length - a.hits.length);
+}
+function chunks(name: string, content: string, offset: number) {
+  const result: Passage[] = [];
+  for (const paragraph of content.replaceAll("\r", "").split(/\n\s*\n/)) {
+    let rest = paragraph.trim();
+    while (rest) {
+      let size = rest.length > 780 ? rest.lastIndexOf(" ", 780) : rest.length;
+      if (size < 380 && rest.length > 780) size = 780;
+      result.push({
+        id: "D" + (offset + result.length + 1),
+        name,
+        text: rest.slice(0, size),
+      });
+      rest = rest.slice(size).trim();
+    }
+  }
+  return result;
+}
+function retrieveDocs(docs: Passage[], query: string, live = false) {
+  const terms = (text: string) =>
+    new Set(
+      (text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter(
+        (w) =>
+          ![
+            "the",
+            "and",
+            "this",
+            "are",
+            "for",
+            "when",
+            "what",
+            "which",
+            "how",
+            "that",
+            "should",
+            "can",
+            "with",
+            "from",
+            "our",
+            "why",
+            "was",
+            "about",
+            "does",
+            "have",
+          ].includes(w),
+      ),
+    );
+  const q = terms(query),
+    words = docs.map((d) => terms(d.text)),
+    freq = new Map<string, number>();
+  words.forEach((set) =>
+    set.forEach((word) => freq.set(word, (freq.get(word) || 0) + 1)),
+  );
+  const scores = words.map((set, i) => ({
+    doc: docs[i],
+    score:
+      [...set].reduce(
+        (sum, w) =>
+          sum + (q.has(w) ? Math.log(1 + docs.length / (freq.get(w) || 1)) : 0),
+        0,
+      ) / Math.sqrt(8 + set.size),
+  }));
+  return scores
+    .filter((x) => x.score > 0 || live)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map((x) => x.doc);
+}
 type Score = {
   citations: boolean;
   service: string;
@@ -40,27 +147,16 @@ function local(service: string, logs: string): Result {
     );
   const severity =
     "P" + (4 - Math.max(...events.map((e) => levels.indexOf(e.level))));
-  const hits = data.books
-    .map(([name, terms, action]) => ({
-      name: String(name),
-      action: String(action),
-      rows: events.filter((e) =>
-        (terms as string[]).some((t) =>
-          new RegExp("\\b" + t + "\\b", "i").test(e.line),
-        ),
-      ),
-    }))
-    .filter((b) => b.rows.length)
-    .sort((a, b) => b.rows.length - a.rows.length)
-    .slice(0, 3);
-  const top = hits[0],
-    valid =
-      !!top &&
-      hits[1]?.rows.length !== top.rows.length &&
-      top.rows.every(
-        (e) => !/\b(no|not|never|resolved|false|test|without)\b/i.test(e.line),
-      );
-  const refs = valid ? top.rows.map((e) => e.id) : [],
+  const alternatives = compare(events).filter(
+    (a) => a.hits.length || a.excluded.length,
+  );
+  const hits = alternatives.slice(0, 3),
+    top = hits[0];
+  const valid =
+    !!top?.hits.length &&
+    !top.excluded.length &&
+    hits[1]?.hits.length !== top.hits.length;
+  const refs = valid ? top.hits : [],
     hypothesis = valid ? top.name : "Unresolved";
   const details = [
     severity + " assigned",
@@ -74,6 +170,7 @@ function local(service: string, logs: string): Result {
   return {
     service,
     logs,
+    alternatives,
     events,
     severity,
     valid,
@@ -82,7 +179,7 @@ function local(service: string, logs: string): Result {
     candidates: hits.map((b) => b.name),
     trace: data.roles.map((role, i) => ({ role, detail: details[i] })),
     action: valid
-      ? top.action
+      ? top.check
       : "Collect correlated traces, recent changes and service metrics before recommending a fix.",
     summary:
       service +
@@ -282,7 +379,378 @@ export function mount(root: HTMLElement, offline = false) {
     refresh();
     window.scrollTo(0, 0);
   }
+  let docs: Passage[] = [],
+    turns: Turn[] = [],
+    caseRef = r,
+    loading = false;
+  const shortRoles = [
+    "Triage",
+    "Timeline",
+    "Retrieval",
+    "Hypothesis",
+    "Review",
+    "Response",
+    "Report",
+  ];
+  const tasks = [
+    "Assign severity from the most urgent observation.",
+    "Order the log entries and preserve original line IDs.",
+    "Retrieve runbooks and supporting document passages.",
+    "Compare candidate failure modes against individual events.",
+    "Reject missing citations, negations and ties in supporting evidence.",
+    "Recommend a read-only check before any intervention.",
+    "Combine the finding, sources and next action for handoff.",
+  ];
+  function flow(steps: Step[]) {
+    return (
+      '<div class="flow">' +
+      shortRoles
+        .map(
+          (name, i) =>
+            `<button class="station ${steps[i] ? "finished" : steps.length === i ? "active" : ""}" id="station${i}" ${steps[i] ? "" : "disabled"}><i>${steps[i] ? icon("check") : i + 1}</i><span>${name}<small>${steps[i]?.ms != null ? (steps[i].ms! < 1 ? "<1 ms" : Math.round(steps[i].ms!) + " ms") : steps[i] ? "Complete" : steps.length === i ? "Running" : "Queued"}</small></span></button>`,
+        )
+        .join("") +
+      '</div><div id="inspect" hidden></div>'
+    );
+  }
+  function bindFlow(steps: Step[]) {
+    steps.forEach((step, i) =>
+      on("station" + i, () => {
+        const box = find("inspect"),
+          close = !box.hidden && box.dataset.index === String(i);
+        steps.forEach((_, j) =>
+          find("station" + j).setAttribute(
+            "aria-pressed",
+            String(!close && i === j),
+          ),
+        );
+        box.hidden = close;
+        box.dataset.index = String(i);
+        box.innerHTML = `<strong>${step.role && h(step.role)}</strong> · ${tasks[i]}<p>${h(step.detail)}</p>`;
+      }),
+    );
+  }
+  function alternatives() {
+    const rows = compare(r.events);
+    return (
+      `<p>Ranked by matching log lines. The bars count observations, not probabilities. A tie at the top leaves the diagnosis open.</p>` +
+      rows
+        .map((a) => {
+          const ids = [...a.hits, ...a.excluded];
+          return `<details class="candidate" ${ids.length ? "open" : ""}><summary><strong>${h(a.name)}</strong><span>${a.name === r.hypothesis ? "Selected · " : ""}${a.hits.length} ${a.hits.length === 1 ? "match" : "matches"}</span></summary><div class="meter"><div style="width:${(a.hits.length * 100) / r.events.length}%"></div></div>
+      ${
+        r.events
+          .filter((e) => ids.includes(e.id))
+          .map(
+            (e) =>
+              '<div class="proof"><code>' +
+              h(e.id) +
+              "</code> " +
+              h(e.line) +
+              (a.excluded.includes(e.id) ? " (excluded)" : "") +
+              "</div>",
+          )
+          .join("") || "<small>No direct evidence in this log.</small>"
+      }<p><strong>Check</strong> · ${h(a.check)}</p></details>`;
+        })
+        .join("")
+    );
+  }
+  function sources() {
+    const map: Record<string, string> = {};
+    r.events.forEach((e) => (map[e.id] = e.line));
+    docs.forEach((d) => (map[d.id] = d.name + " · " + d.text));
+    data.books.forEach(([n, , a], i) => (map["R" + (i + 1)] = n + " · " + a));
+    return map;
+  }
+  function offlineAnswer(q: string) {
+    const last = turns.at(-1),
+      lower = q.toLowerCase(),
+      rows = compare(r.events).filter(
+        (a) => a.hits.length || a.excluded.length,
+      );
+    const explicit = q.toUpperCase().match(/\b[EDR]\d+\b/g) || [];
+    const src = sources();
+    const answer = (answer: string, citations: string[]) => ({
+      answer,
+      citations,
+    });
+    const no = answer(
+      "I couldn’t find support for that in this incident. Ask about an event ID, competing causes, severity or an attached document.",
+      [],
+    );
+    if (explicit.length)
+      return explicit.every((id) => src[id])
+        ? answer(
+            explicit
+              .map(
+                (id) =>
+                  id +
+                  " · " +
+                  src[id] +
+                  (r.refs.includes(id) ? " (cited)" : ""),
+              )
+              .join("\n"),
+            explicit,
+          )
+        : no;
+    if (/alternat|compet|other cause|compare|weaker/.test(lower))
+      return rows.length
+        ? answer(
+            rows
+              .map(
+                (a) =>
+                  a.name +
+                  " — " +
+                  a.hits.length +
+                  " matching events" +
+                  (a.excluded.length
+                    ? ", " + a.excluded.length + " excluded"
+                    : ""),
+              )
+              .join("\n"),
+            rows.flatMap((a) => a.hits),
+          )
+        : no;
+    if (/severity|priority|critical|\bp[1-4]\b/.test(lower))
+      return answer(
+        "The highest observed level sets priority " +
+          r.severity +
+          ". This describes impact, not diagnostic certainty.",
+        r.events
+          .filter(
+            (e) =>
+              e.level ===
+              ["", "CRITICAL", "ERROR", "WARN", "INFO"][Number(r.severity[1])],
+          )
+          .map((e) => e.id),
+      );
+    if (
+      /evidence|diagnos|why|cause|support|happen/.test(lower) &&
+      !/document|manual|guide/.test(lower)
+    )
+      return answer(r.summary, r.refs);
+    const selected = retrieveDocs(docs, q).slice(0, 2);
+    if (selected.length)
+      return answer(
+        selected.map((d) => d.text).join("\n"),
+        selected.map((d) => d.id),
+      );
+    if (/document|runbook|guide|manual/.test(lower) && docs.length) {
+      const matches = retrieveDocs(docs, r.hypothesis + " " + r.logs).slice(
+        0,
+        2,
+      );
+      if (matches.length)
+        return answer(
+          matches.map((d) => d.text).join("\n"),
+          matches.map((d) => d.id),
+        );
+    }
+    if (/next|action|check|fix|mitigat/.test(lower)) {
+      const idx = data.books.findIndex((b) => b[0] === r.hypothesis);
+      return answer(r.action, idx < 0 ? [] : ["R" + (idx + 1)]);
+    }
+    if (last && /those|these|that|them|more|explain/.test(lower))
+      return answer(
+        last.citations.map((id) => id + " · " + src[id]).join("\n") ||
+          no.answer,
+        last.citations,
+      );
+    return no;
+  }
+  function showChat() {
+    const log = find("conversation");
+    log.innerHTML =
+      turns
+        .map(
+          (t) =>
+            `<div class="question">${h(t.question)}</div><div class="reply">${h(t.answer)}</div>${t.citations.map((id) => '<details class="sourceText"><summary>' + h(id) + " · View source</summary>" + h(t.sources[id] || "Unavailable") + "</details>").join("")}`,
+        )
+        .join("") ||
+      "<p>Ask about the logs, compare explanations or look up an attached runbook.</p>";
+    if (loading) log.innerHTML += "<p>Checking sources…</p>";
+    log.scrollTop = log.scrollHeight;
+    find<HTMLButtonElement>("send").disabled = loading;
+  }
+  async function askQuestion(q: string) {
+    if (!q || loading) return;
+    const context = r,
+      src = sources(),
+      input = find<HTMLInputElement>("question");
+    const auth =
+      token || (r.live ? find<HTMLInputElement>("unlock")?.value : "");
+    if (r.live && !auth) {
+      find("chatMsg").textContent =
+        "Enter the operator token to continue this live case.";
+      return;
+    }
+    loading = true;
+    showChat();
+    find("chatMsg").textContent = "";
+    input.value = "";
+    try {
+      let result: { answer: string; citations: string[] };
+      if (!context.live) result = offlineAnswer(q);
+      else {
+        const passages = retrieveDocs(
+          docs,
+          q + " " + (turns.at(-1)?.question || ""),
+          true,
+        ).map(({ id, text }) => ({ id, text }));
+        const res = await fetch("/api", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + auth,
+          },
+          body: JSON.stringify({
+            logs: context.logs,
+            question: q,
+            turns: turns.slice(-4).map((t) => ({
+              question: t.question,
+              answer: t.answer.slice(0, 1600),
+            })),
+            passages,
+          }),
+        });
+        if (!res.ok)
+          throw Error(
+            res.status === 429
+              ? "Provider limit reached. Retry later."
+              : res.status === 403
+                ? "Check the operator token."
+                : "Unable to verify the answer. Try a shorter question.",
+          );
+        result = await res.json();
+      }
+      if (context === r) {
+        turns.push({
+          question: q,
+          ...result,
+          sources: Object.fromEntries(
+            result.citations.map((id) => [id, src[id]]),
+          ),
+        });
+        turns = turns.slice(-20);
+      }
+    } catch (e) {
+      if (input.isConnected) {
+        input.value = q;
+        find("chatMsg").textContent = String(e);
+      }
+    } finally {
+      if (context === r) {
+        loading = false;
+        if (find("conversation")) showChat();
+      }
+    }
+  }
+  function bindPanels() {
+    bindFlow(r.trace);
+    function tab(active: string) {
+      for (const id of ["Evidence", "Hypotheses", "Documents"]) {
+        find("panel" + id).hidden = id !== active;
+        find("tab" + id).setAttribute("aria-pressed", String(id === active));
+      }
+    }
+    for (const id of ["Evidence", "Hypotheses", "Documents"])
+      on("tab" + id, () => tab(id));
+    function showDocs() {
+      const top = retrieveDocs(docs, r.logs + " " + r.hypothesis);
+      find("docList").innerHTML = docs.length
+        ? `<p>${docs.length} passages · ${top.length} lexical matches for this incident</p>` +
+          [...top, ...docs.filter((d) => !top.includes(d))]
+            .map(
+              (d) =>
+                `<details class="passage" ${top.includes(d) ? "open" : ""}><summary>${d.id} · ${h(d.name)}</summary>${h(d.text)}</details>`,
+            )
+            .join("")
+        : "<p>No references attached.</p>";
+      find("tabDocuments").textContent =
+        "Documents" +
+        (docs.length ? " (" + new Set(docs.map((d) => d.name)).size + ")" : "");
+    }
+    function attach(items: Passage[]) {
+      if (!items.length || docs.length + items.length > 180) {
+        find("docMsg").textContent =
+          "Use nonempty plain text with up to 180 passages total.";
+        return;
+      }
+      docs.push(...items);
+      showDocs();
+      find("docMsg").textContent =
+        "Ready. Ask a question or rerun this case with the document.";
+    }
+    on("exampleDoc", () => {
+      if (!docs.some((d) => d.name === "Dispatch SOP.md"))
+        attach(
+          chunks(
+            "Dispatch SOP.md",
+            "Pool timeout escalation: inspect waiting connections and transaction duration. Notify the database on-call engineer if the wait queue grows for five minutes.\n\nFor HTTP 429 throttling, check the upstream retry budget and the Retry-After header before increasing concurrency.",
+            docs.length,
+          ),
+        );
+    });
+    on("removeDocs", () => {
+      if (loading) return;
+      docs = [];
+      turns = [];
+      showDocs();
+      showChat();
+      find("docMsg").textContent = "Attachments and chat cleared.";
+    });
+    const upload = find<HTMLInputElement>("documents");
+    upload.onchange = async () => {
+      const items: Passage[] = [];
+      try {
+        const files = Array.from(upload.files || []);
+        if (files.length > 5) throw Error();
+        for (const file of files) {
+          if (!/\.(md|txt)$/i.test(file.name) || file.size > 100000)
+            throw Error();
+          const text = await file.text();
+          if (!text.trim() || text.includes("\0")) throw Error();
+          items.push(...chunks(file.name, text, docs.length + items.length));
+        }
+        if (upload.isConnected) attach(items);
+      } catch {
+        if (upload.isConnected)
+          find("docMsg").textContent =
+            "Select up to five UTF-8 .md or .txt files under 100 KB each.";
+      }
+      upload.value = "";
+    };
+    showDocs();
+    showChat();
+    on("compareCase", () => {
+      const [, service, logs] = data.cases.at(-1)!;
+      token = "";
+      run(service, logs);
+    });
+    on("chatEvidence", () =>
+      askQuestion("What evidence supports this diagnosis?"),
+    );
+    on("chatOther", () => askQuestion("Compare competing causes"));
+    on("chatDocs", () => {
+      tab("Documents");
+      find("panelDocuments").scrollIntoView({ block: "nearest" });
+    });
+    find("chatForm").onsubmit = (e) => {
+      e.preventDefault();
+      askQuestion(find<HTMLInputElement>("question").value.trim());
+    };
+  }
   function home() {
+    if (caseRef !== r) {
+      turns = [];
+      loading = false;
+      docs = (r.passages || []).map((d) => ({
+        ...d,
+        name: d.name || "Reference",
+      }));
+      caseRef = r;
+    }
     const events = r.events
       .map((e) => {
         const cited = r.refs.includes(e.id);
@@ -303,12 +771,28 @@ export function mount(root: HTMLElement, offline = false) {
     <div class="overview"><div class="finding"><label>Working hypothesis</label><h2>${h(r.hypothesis)}</h2>
     <p>${r.valid ? "Supported by " + r.refs.map((id) => "<code>" + h(id) + "</code>").join(" ") + ". Confirm the cause before intervening." : "The logs don’t establish a single cause."}</p>
     <div class="next">${icon("arrow")}<div><strong>Next step</strong><p>${h(r.action)}</p></div></div></div>${chart()}</div>
-    <div class="grid"><section class="timeline"><div class="row"><h3>Event timeline</h3>${button("filter", icon("pin") + "Cited only (" + r.refs.length + ")", "thin")}</div>
+    <div class="workflow"><div class="row"><h3>Agent workflow</h3><small>${r.live ? "Live run" : r.date ? "Rule-based run" : "Sample run"} · Select a stage to inspect</small></div>${flow(r.trace)}</div>
+    <div class="grid"><section class="timeline"><div class="panels">${["Evidence", "Hypotheses", "Documents"].map((x, i) => '<button id="tab' + x + '" aria-pressed="' + !i + '">' + x + "</button>").join("")}</div>
+    <div id="panelEvidence"><div class="row"><h3>Event timeline</h3>${button("filter", icon("pin") + "Cited only (" + r.refs.length + ")", "thin")}</div>
     <div class="head"><span>ID</span><span>Time</span><span>Level</span><span>Observation</span></div>
     <div id="events">${events}</div>
-    <div class="books">${icon("book")}<strong>Runbooks</strong><span>${r.candidates.map(h).join(" · ") || "No matches"}</span></div></section>
-    <aside><div class="row"><h3>Agent activity</h3><small>7 of 7 complete</small></div><div class="track">${trace(r.trace)}</div></aside></div>`,
+    <div class="books">${icon("book")}<strong>Runbooks</strong><span>${r.candidates.map(h).join(" · ") || "No matches"}</span></div></div>
+    <div id="panelHypotheses" hidden><div class="row"><h3>Competing explanations</h3>${button("compareCase", "Try mixed case", "thin")}</div>${alternatives()}</div>
+    <div id="panelDocuments" hidden><h3>Reference documents</h3>
+    <p>Add redacted text or Markdown files. Each file can be up to 100 KB. Documents stay in this tab until you change cases or refresh. Live questions and reruns send selected passages to the AI and embedding providers. Generated notes may be saved in history.</p>
+    <input type="file" id="documents" aria-label="Attach documents" multiple accept=".txt,.md"><div class="actions">${button("exampleDoc", "Load sample SOP", "thin")}${button("removeDocs", "Clear files & chat", "thin")}</div><small id="docMsg" role="status"></small><div id="docList"></div></div></section>
+    <aside class="chat"><div class="row"><h3>Ask Relay</h3><small>${r.live ? "Live AI" : "Local rules"}</small></div>
+    <div id="conversation" aria-live="polite"></div><div class="prompts">${button("chatEvidence", "Why this diagnosis?", "thin")}${button("chatOther", "Compare causes", "thin")}${button("chatDocs", "Attach documents", "thin")}</div>
+    ${r.live && !token ? '<input type="password" id="unlock" placeholder="Operator token" autocomplete="off">' : ""}
+    <form id="chatForm"><input id="question" aria-label="Incident question" placeholder="Ask a follow-up…" maxlength="500" required><button aria-label="Send" id="send" class="primary">${icon("arrow")}</button></form><small id="chatMsg" role="status"></small><small>${r.live ? "Live answers use provider quota. Check cited sources." : "Demo answers use keyword matching. Start a live run for AI chat."}</small></aside></div>`,
     );
+    bindPanels();
+    if (
+      r.service === data.cases.at(-1)![1] &&
+      r.logs === data.cases.at(-1)![2] &&
+      typeof window !== "undefined"
+    )
+      find("tabHypotheses").click();
     on("guide", walkthrough);
     on("rerun", () => form(true));
     on("filter", () => {
@@ -333,6 +817,22 @@ export function mount(root: HTMLElement, offline = false) {
         ...r.events.map(
           (e) => (r.refs.includes(e.id) ? "* " : "") + e.id + " " + e.line,
         ),
+        "Competing hypotheses",
+        ...compare(r.events)
+          .filter((a) => a.hits.length || a.excluded.length)
+          .map(
+            (a) =>
+              a.name +
+              " · support " +
+              a.hits.join(", ") +
+              " · excluded " +
+              a.excluded.join(", "),
+          ),
+        ...turns.flatMap((t) => [
+          "Q: " + t.question,
+          "A: " + t.answer,
+          ...t.citations.map((id) => id + " " + t.sources[id]),
+        ]),
         "Execution",
         ...r.trace.map((t) => t.role + " — " + t.detail),
       ].join("\n");
@@ -347,6 +847,9 @@ export function mount(root: HTMLElement, offline = false) {
     frame(
       "Investigation",
       `<h1>New investigation</h1><section><form id="form">Sample scenario<select id="preset"><option value="">Custom logs</option>${data.cases.map(([t], i) => '<option value="' + i + '">' + t + "</option>").join("")}</select>Service<input id="service" required maxlength="80"><div class="row">Event log<input type="file" id="importLog" aria-label="Import a text log" accept=".txt,.log,text/plain"></div><textarea id="logs" rows="9" required maxlength="10000" placeholder="09:15 ERROR Pool timeout"></textarea>
+ <details><summary>Attach a reference document ${reuse && docs.length ? "(" + docs.length + " passages already attached)" : ""}</summary>
+ <p>Optional .txt or .md up to 100 KB. Live runs send selected passages to embedding and AI providers. Generated notes may be saved. In demo mode, ask questions about the document after the run.</p>
+ <input type="file" id="runDoc" aria-label="Runbook for investigation" accept=".txt,.md"></details>
  <p>Use synthetic or redacted data. Demo history stays in this browser when storage is available.</p>
  ${offline ? "" : `<details><summary>Live mode · optional</summary><p>Entering a token enables calls to the configured AI provider (charges may apply) and saves the logs to Supabase. Clear it to use demo mode.</p><input type="password" autocomplete="off" id="token" placeholder="Operator token"></details>`}
  <p id="msg"></p><div class="actions"><button class="primary">Run investigation →</button><button type="button" id="cancel">Cancel</button></div></form></section>`,
@@ -355,6 +858,7 @@ export function mount(root: HTMLElement, offline = false) {
       logs = find<HTMLTextAreaElement>("logs"),
       preset = find<HTMLSelectElement>("preset");
     const file = find<HTMLInputElement>("importLog");
+    const extra = find<HTMLInputElement>("runDoc");
     file.onchange = async () => {
       const item = file.files?.[0];
       if (!item) return;
@@ -387,7 +891,7 @@ export function mount(root: HTMLElement, offline = false) {
       logs.value = c?.[2] || "";
     };
     on("cancel", home);
-    find("form").onsubmit = (e) => {
+    find("form").onsubmit = async (e) => {
       e.preventDefault();
       if (
         !logs.value.trim() ||
@@ -398,11 +902,36 @@ export function mount(root: HTMLElement, offline = false) {
         return;
       }
       token = offline ? "" : find<HTMLInputElement>("token").value;
-      run(service.value.trim(), logs.value);
+      const attached = reuse ? [...docs] : [];
+      const ref = extra.files?.[0];
+      if (ref) {
+        try {
+          if (!/\.(md|txt)$/i.test(ref.name) || ref.size > 100000)
+            throw Error();
+          const raw = await ref.text();
+          if (!extra.isConnected) return;
+          if (!raw.trim() || raw.includes("\0")) throw Error();
+          attached.push(...chunks(ref.name, raw, attached.length));
+          if (attached.length > 180) throw Error();
+        } catch {
+          find("msg").textContent =
+            "Use a UTF-8 text or Markdown runbook under 100 KB and 180 passages.";
+          return;
+        }
+      }
+      run(service.value.trim(), logs.value, attached);
     };
   }
-  async function run(service: string, logs: string) {
+  async function run(
+    service: string,
+    logs: string,
+    attachments: Passage[] = [],
+  ) {
+    const passages = retrieveDocs(attachments, logs, !!token).map(
+      ({ id, text }) => ({ id, text }),
+    );
     const steps: Step[] = [];
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
     root.innerHTML =
       '<main class="running"><label>' +
       (offline
@@ -413,11 +942,12 @@ export function mount(root: HTMLElement, offline = false) {
       "</label><h1>Investigating " +
       h(service) +
       '</h1><section id="trace">' +
-      trace([]) +
+      flow([]) +
       "</section></main>";
     const add = async (step: Step) => {
       steps.push(step);
-      find("trace").innerHTML = trace(steps);
+      find("trace").innerHTML = flow(steps) + trace(steps);
+      bindFlow(steps);
       await wait(offline ? 310 : 170);
     };
     try {
@@ -432,7 +962,12 @@ export function mount(root: HTMLElement, offline = false) {
             "Content-Type": "application/json",
             Authorization: "Bearer " + token,
           },
-          body: JSON.stringify({ service, logs, live: !!token }),
+          body: JSON.stringify({
+            service,
+            logs,
+            live: !!token,
+            passages: token ? passages : [],
+          }),
         });
         if (!res.ok)
           throw Error(
@@ -461,6 +996,10 @@ export function mount(root: HTMLElement, offline = false) {
       if (!result) throw Error("Incomplete stream");
       r = { ...result, date: new Date().toISOString(), live: !!token };
       title = service;
+      caseRef = r;
+      docs = attachments;
+      turns = [];
+      loading = false;
       if (!token) {
         saved = [r, ...saved].slice(0, 20);
         try {
@@ -505,6 +1044,7 @@ export function mount(root: HTMLElement, offline = false) {
       items.forEach((x, i) =>
         on(id + i, () => {
           r = x;
+          token = "";
           title = x.service;
           home();
         }),
@@ -609,5 +1149,13 @@ export function mount(root: HTMLElement, offline = false) {
     window.location.search.includes("demo=1")
   )
     walkthrough();
-  else home();
+  else if (
+    typeof window !== "undefined" &&
+    window.location.search.includes("mixed=1")
+  ) {
+    const [label, service, logs] = data.cases.at(-1)!;
+    r = local(service, logs);
+    title = label;
+    home();
+  } else home();
 }

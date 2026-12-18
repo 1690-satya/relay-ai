@@ -16,7 +16,10 @@ def respond(req):
     body = json.loads(req.content)
     assert body["tool_choice"] == "required" and not body["parallel_tool_calls"]
     names = [t["function"]["name"] for t in body["tools"]]
-    if "Assessment" in names:
+    if "Answer" in names:
+        assert "quartz" in body["messages"][-1]["content"]
+        name, args = "Answer", dict(answer="Check quartz failover.", citations=["D1"])
+    elif "Assessment" in names:
         name, args = (
             "Assessment",
             dict(note="Check E4", evidence=["E4"], challenge=False),
@@ -52,7 +55,10 @@ def model(**kwargs):
 
 class Vectors:
     def embed_documents(self, texts):
-        return [[float(i == j) for i in range(384 if p.provider()=="groq" else 1536)] for j, _ in enumerate(texts)]
+        return [
+            [float(i == j) for i in range(384 if p.provider() == "groq" else 1536)]
+            for j, _ in enumerate(texts)
+        ]
 
     def embed_query(self, text):
         return self.embed_documents([text])[0]
@@ -63,7 +69,15 @@ def check(mode):
     with (
         patch.dict(
             os.environ,
-            dict(RELAY_PROVIDER=mode, GROQ_API_KEY="test", SUPABASE_URL="https://example.invalid", RELAY_EMBED_SECRET="x"*32, OPENAI_API_KEY="unit", RELAY_TOKEN="test", DATABASE_URL="local"),
+            dict(
+                RELAY_PROVIDER=mode,
+                GROQ_API_KEY="test",
+                SUPABASE_URL="https://example.invalid",
+                RELAY_EMBED_SECRET="x" * 32,
+                OPENAI_API_KEY="unit",
+                RELAY_TOKEN="test",
+                DATABASE_URL="local",
+            ),
         ),
         patch.object(p, "ChatOpenAI", model),
         patch.object(p, "vectors", Vectors),
@@ -72,7 +86,8 @@ def check(mode):
             "connect",
             lambda *a, **kw: connect(
                 "postgresql://postgres@127.0.0.1:55437/postgres?sslmode=disable",
-                connect_timeout=4, prepare_threshold=None,
+                connect_timeout=4,
+                prepare_threshold=None,
             ),
         ),
     ):
@@ -81,7 +96,13 @@ def check(mode):
         client = TestClient(app, headers={"Authorization": "Bearer test"})
         _, service, logs = CASES[0]
         events = client.post(
-            "/api", json=dict(service=service, logs=logs, live=True)
+            "/api",
+            json=dict(
+                service=service,
+                logs=logs,
+                live=True,
+                passages=[dict(id="D1", text="quartz failover")],
+            ),
         ).text.splitlines()
         result = json.loads(events[-1])
         if "error" in result:
@@ -95,6 +116,58 @@ def check(mode):
             and "conclude" in calls
         )
         history = client.get("/api?op=history").json()
+        assert "passages" not in history[0]
+        response = client.post(
+            "/api",
+            json=dict(
+                question="What about failover?",
+                logs=logs,
+                passages=[dict(id="D1", text="quartz failover")],
+                turns=[dict(question="What failed?", answer="Pool timeout")],
+            ),
+        )
+        assert response.json()["citations"] == ["D1"], response.text
+
+        def invalid_tool(req):
+            data = json.loads(req.content)
+            if "tools" in data:
+                return httpx.Response(
+                    400,
+                    json={
+                        "error": {
+                            "message": "tool validation failed",
+                            "type": "invalid_request_error",
+                        }
+                    },
+                )
+            assert data["response_format"]["type"] == "json_object"
+            message = dict(
+                role="assistant",
+                content=json.dumps(
+                    {"answer": "Consult the quartz guide.", "citations": ["D1"]}
+                ),
+            )
+            return httpx.Response(
+                200,
+                json=dict(
+                    id="retry",
+                    model=data["model"],
+                    created=1,
+                    object="chat.completion",
+                    choices=[dict(index=0, message=message, finish_reason="stop")],
+                ),
+            )
+
+        with patch.dict(model.__globals__, {"respond": invalid_tool}):
+            retry = client.post(
+                "/api",
+                json=dict(
+                    question="Which guide?",
+                    logs=logs,
+                    passages=[dict(id="D1", text="quartz guide")],
+                ),
+            )
+            assert retry.json()["citations"] == ["D1"], retry.text
         assert history[0]["provider"] == mode
         assert history[0]["refs"] == ["E4", "E5"]
         print("Graph, tool dispatch, vector retrieval, history passed", calls)

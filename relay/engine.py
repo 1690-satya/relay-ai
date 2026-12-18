@@ -1,6 +1,7 @@
 """Seven investigation stages. Only supplied observations can support a finding."""
 
 import re
+import time
 from typing import TypedDict
 
 BOOKS = [
@@ -77,10 +78,22 @@ CASES = [
         "Network edge",
         "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested",
     ],
+    [
+        "Dispatch retries and database delays",
+        "Dispatch gateway",
+        """10:02 INFO Dispatch release 5.1 deployed
+10:03 WARN Provider returned HTTP 429
+10:04 ERROR Pool timeout after 5000 ms
+10:05 ERROR Database connection pool exhausted
+10:06 CRITICAL Dispatch requests failing
+10:07 INFO DNS check passed""",
+    ],
 ]
 
 
 class State(TypedDict, total=False):
+    passages: list
+    alternatives: list
     logs: str
     service: str
     events: list
@@ -135,23 +148,32 @@ def retrieve(s):
     return dict(candidates=[b[0] for b in ranked if matches(s["logs"], b)][:3])
 
 
-def propose(s):
-    names = s["candidates"]
-    if len(names) > 1:
-        # Defer when independent incident types have equal support.
-        def votes(name):
-            book = next(b for b in BOOKS if b[0] == name)
-            return sum(matches(e["line"], book) for e in s["events"])
+def compare(events):
+    rows = []
+    for name, terms, action in BOOKS:
+        hits, excluded = [], []
+        for event in events:
+            if matches(event["line"], [name, terms, action]):
+                negative = re.search(
+                    r"\b(no|not|never|resolved|false|test|without)\b",
+                    event["line"],
+                    re.I,
+                )
+                (excluded if negative else hits).append(event["id"])
+        if hits or excluded:
+            rows.append(dict(name=name, hits=hits, excluded=excluded, check=action))
+    return sorted(rows, key=lambda row: -len(row["hits"]))
 
-        if votes(names[0]) == votes(names[1]):
-            return dict(hypothesis="Unresolved", refs=[])
-    if not names:
+
+def propose(s):
+    rows = compare(s["events"])
+    if (
+        not rows
+        or not rows[0]["hits"]
+        or (len(rows) > 1 and len(rows[0]["hits"]) == len(rows[1]["hits"]))
+    ):
         return dict(hypothesis="Unresolved", refs=[])
-    book = next(b for b in BOOKS if b[0] == names[0])
-    return dict(
-        hypothesis=book[0],
-        refs=[e["id"] for e in s["events"] if matches(e["line"], book)],
-    )
+    return dict(hypothesis=rows[0]["name"], refs=rows[0]["hits"])
 
 
 def review(s):
@@ -169,13 +191,19 @@ def review(s):
             )
         )
 
+    rows = compare(s["events"])
+    leader = propose(s)["hypothesis"]
     ok = bool(
-        book
+        rows
+        and s["hypothesis"] == leader
+        and not rows[0]["excluded"]
+        and book
         and s["hypothesis"] in s["candidates"]
         and s["refs"]
         and all(map(supports, s["refs"]))
     )
     return dict(
+        alternatives=rows,
         valid=ok,
         refs=list(dict.fromkeys(s["refs"])) if ok else [],
         hypothesis=s["hypothesis"] if ok else "Unresolved",
@@ -249,11 +277,14 @@ def pipeline(initial, live=False, graph=True):
         for update in g.compile().stream(state, stream_mode="updates"):
             yield next(iter(update.values()))
 
+    started = time.perf_counter()
     for i, delta in enumerate(compiled() if graph else sequential()):
+        ms = round((time.perf_counter() - started) * 1000, 2)
         state.update(delta)
-        step = dict(role=ROLES[i], detail=detail(i, state))
+        step = dict(role=ROLES[i], detail=detail(i, state), ms=ms)
         if delta.get("advisory"):
             step["detail"] += " · AI note — " + delta["advisory"]
         state["trace"].append(step)
         yield {"step": step}
+        started = time.perf_counter()
     yield {"result": state}

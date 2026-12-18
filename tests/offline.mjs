@@ -8,7 +8,7 @@ const script = fs
 const elements = {},
   root = {
     querySelector(id) {
-      return (elements[id] ??= {});
+      return (elements[id] ??= {setAttribute(){},dataset:{}});
     },
   };
 let download;

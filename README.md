@@ -4,6 +4,19 @@ A portfolio prototype for engineers investigating software reliability incidents
 
 [Interactive demo](https://relay-ai-threadripper.vercel.app/?demo=1) · [Investigation dashboard](https://relay-ai-threadripper.vercel.app/)
 
+## Compare two explanations and question the evidence
+
+[Open the mixed incident](https://relay-ai-threadripper.vercel.app/?mixed=1). In **Hypotheses**, compare the pool errors at E3 and E4 with the HTTP 429 at E2. The bars count direct phrase matches among the six runbooks. They are not confidence estimates. The reviewer withholds tied leading diagnoses, rejected citations and candidates with conflicting negation or test markers. Related events can have multiple causes.
+
+Click each **Agent workflow** stage for its purpose and recorded output. The server streams stage completions and elapsed time including orchestration overhead. The bundled examples use local rules. Select **Documents → Load sample SOP** and ask **When do we notify the database engineer?** Expand D1 to compare the response with its source. Demo chat is extractive and keyword-based. To use the model, create a live investigation, attach a runbook before submitting or open Documents on the live result.
+
+### Data flow and limits
+
+- Text and Markdown attachments are split at paragraph boundaries and into chunks of up to 780 characters. Files are limited to 100 KB each and 180 total passages. Uploaded files are held in tab memory. Clear files and chat to remove them. Reports you download can include chat answers and cited text.
+- In live mode, a weighted lexical search shortlists up to five passages. The backend embeds those passages and the query, ranks by cosine similarity and keeps up to three. These passages inform the response planner and question answering. The existing curated runbook library remains in pgvector. Attachment embeddings are request-scoped.
+- POST /api with logs, question, optional turns and passages requires the operator token. The model sees up to four previous exchanges, at most 16 event excerpts, matched runbooks and retrieved passages. Source prefixes E, R and D identify events, built-in runbooks and attachments. The server checks that cited IDs exist. This does not establish that every generated claim follows from its citations.
+- The interface keeps up to 20 exchanges for the active incident. Chat and uploaded passages are omitted from database history, although generated agent notes may contain excerpts. Use redacted examples. Provider quotas apply to live mode.
+
 ## Demonstrate the evidence check in 60 seconds
 
 1. Open the guided demo. A deployment precedes an outage, but only E4 and E5 directly support database pool exhaustion.

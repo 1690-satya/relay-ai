@@ -1,8 +1,9 @@
 import os, secrets, json, importlib.util, time
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from relay.engine import pipeline
+from relay.questions import Passage, Question, ask
 from relay.config import configured, provider
 from relay.evaluation import SUITE
 
@@ -11,9 +12,11 @@ GRAPH = importlib.util.find_spec("langgraph") is not None
 
 
 class Request(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     logs: str = Field(min_length=1, max_length=10000)
     service: str = Field(min_length=1, max_length=80)
     live: bool = False
+    passages: list[Passage] = Field(default_factory=list, max_length=5)
 
     @field_validator("logs", "service")
     @classmethod
@@ -44,7 +47,20 @@ def history(authorization: str | None = Header(None)):
 @app.post("/api")
 @app.post("/api/")
 @app.post("/api/run")
-def run(body: Request, authorization: str | None = Header(None)):
+def run(body: Question | Request, authorization: str | None = Header(None)):
+    if isinstance(body, Question):
+        authorize(authorization)
+        if (
+            not configured()
+            or not body.logs.strip()
+            or len(body.logs.splitlines()) > 200
+        ):
+            raise HTTPException(422, "Check logs and configuration")
+        try:
+            return ask(body)
+        except Exception as exc:
+            code = 429 if getattr(exc, "status_code", None) == 429 else 502
+            raise HTTPException(code, "Could not verify provider response") from None
     if body.live:
         authorize(authorization)
         if not GRAPH or not configured():
@@ -57,7 +73,7 @@ def run(body: Request, authorization: str | None = Header(None)):
                     from relay.provider import save
 
                     event["result"]["provider"] = provider()
-                    save(event["result"])
+                    save({k: v for k, v in event["result"].items() if k != "passages"})
                 yield json.dumps(event) + "\n"
         except Exception as exc:
             if getattr(exc, "status_code", None) == 429:

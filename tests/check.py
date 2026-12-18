@@ -29,3 +29,19 @@ print(rows)
 assert c.get("/api?op=history").status_code == 403
 assert len(c.get("/api?op=benchmark").json()) == 12
 assert len(c.post("/api", json=data).text.splitlines()) == 8
+
+from relay.questions import Answer, checked_answer
+
+assert (
+    c.post("/api", json={"question": "Why?", "logs": "WARN timeout"}).status_code == 403
+)
+assert not checked_answer(Answer(answer="E99", citations=["E1"]), {"E1": "ok"})[
+    "citations"
+]
+assert not checked_answer(Answer(answer="Missing", citations=["D99"]), {})["citations"]
+mixed = c.post(
+    "/api", json=dict(service="dispatch", logs=CASES[-1][2])
+).text.splitlines()
+final = json.loads(mixed[-1])["result"]
+assert [a["hits"] for a in final["alternatives"]] == [["E3", "E4"], ["E2"]]
+assert all(s["ms"] >= 0 for s in final["trace"])

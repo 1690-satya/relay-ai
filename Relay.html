@@ -792,9 +792,394 @@ label,
     gap: 6px;
   }
 }
-</style><div id="root"></div><script>const data={"suite": [["Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "Database pool exhaustion", ["E4", "E5"]], ["Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected", "Certificate expiry", ["E3"]], ["Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale", "Consumer backlog", ["E2", "E3"]], ["Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested", "Unresolved", []], ["Audio transcoder", "12:07 ERROR OOMKilled\n12:06 INFO Worker started", "Memory exhaustion", ["E1"]], ["Map tiles", "WARN HTTP 429\nERROR Too many requests", "Upstream throttling", ["E1", "E2"]], ["Asset tracker", "INFO Query started\n\nERROR NXDOMAIN on service lookup", "Name resolution failure", ["E3"]], ["Negated timeout", "WARN No pool timeout observed", "Unresolved", []], ["Healthy recovery", "INFO Certificate expired alert resolved", "Unresolved", []], ["Conflicting symptoms", "ERROR ENOTFOUND\nERROR Heap exhausted", "Unresolved", []], ["Misleading identifier", "INFO User 14290 logged in", "Unresolved", []], ["Load test", "INFO Memory pressure test\nWARN Test only, out of memory", "Unresolved", []]], "cases": [["Dispatch API latency", "Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested"], ["Radio link handshake failures", "Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected"], ["Delayed location updates", "Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale"], ["Unclassified packet loss", "Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested"]], "roles": ["Triage", "Timeline analyst", "Knowledge retrieval", "Hypothesis analyst", "Evidence reviewer", "Response planner", "Report writer"], "books": [["Database pool exhaustion", ["pool exhausted", "too many connections", "pool timeout"], "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity."], ["Certificate expiry", ["certificate expired", "cert has expired", "certificate has expired"], "Check the certificate chain and expiry at each edge. Prepare a reviewed renewal and verify TLS handshakes."], ["Consumer backlog", ["consumer lag", "queue backlog", "queue depth"], "Compare arrival and processing rates. Inspect stalled consumers and dead letters before replay."], ["Memory exhaustion", ["oomkilled", "out of memory", "heap exhausted"], "Inspect container limits and allocation profiles. Compare memory use with the previous release."], ["Upstream throttling", ["429", "rate limit", "too many requests"], "Inspect provider quotas and retry volume. Review backoff and retry budgets."], ["Name resolution failure", ["nxdomain", "enotfound", "dns failure"], "Compare resolver responses and record changes. Verify names from the affected network."]], "sample": {"service": "Dispatch gateway", "logs": "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "trace": [{"role": "Triage", "detail": "P1 assigned"}, {"role": "Timeline analyst", "detail": "7 events ordered"}, {"role": "Knowledge retrieval", "detail": "1 runbook matched"}, {"role": "Hypothesis analyst", "detail": "Database pool exhaustion"}, {"role": "Evidence reviewer", "detail": "2 citations accepted"}, {"role": "Response planner", "detail": "Review steps prepared"}, {"role": "Report writer", "detail": "Report assembled"}], "events": [{"id": "E1", "line": "09:12 INFO Gateway release 4.8 rolled out", "level": "INFO"}, {"id": "E2", "line": "09:14 INFO Dispatch request volume stable", "level": "INFO"}, {"id": "E3", "line": "09:16 WARN Database connections 98% in use", "level": "WARN"}, {"id": "E4", "line": "09:17 ERROR Pool timeout after 5000 ms", "level": "ERROR"}, {"id": "E5", "line": "09:18 ERROR Connection pool exhausted on dispatch-db", "level": "ERROR"}, {"id": "E6", "line": "09:19 CRITICAL Dispatch API unavailable in zone B", "level": "CRITICAL"}, {"id": "E7", "line": "09:21 WARN Failover requested", "level": "WARN"}], "severity": "P1", "candidates": ["Database pool exhaustion"], "hypothesis": "Database pool exhaustion", "refs": ["E4", "E5"], "valid": true, "action": "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity.", "summary": "Dispatch gateway \u00b7 P1 \u00b7 7 observations. Database pool exhaustion is consistent with E4, E5. Confirm causality before intervening."}}
+[hidden] {
+  display: none !important;
+}
+.workflow {
+  margin-top: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.flow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 20px;
+  padding: 12px 0 4px;
+}
+.station {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px 8px;
+  background: white;
+  font-size: 13px;
+  font-weight: 600;
+  border-color: var(--line);
+  gap: 7px;
+  min-width: 0;
+}
+.station i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 23px;
+  width: 23px;
+  flex-shrink: 0;
+  background: #edf0eb;
+  color: #4f6561;
+  font: 12px var(--mono);
+}
+.station.finished i {
+  background: #daeee2;
+  color: #116450;
+}
+.station.active {
+  opacity: 1;
+  border-color: #c04922;
+}
+.station.active i {
+  background: #fce3d4;
+  color: #ac3919;
+}
+.station[aria-pressed="true"] {
+  background: #153631;
+  color: white;
+}
+.station[aria-pressed="true"] small {
+  color: #c8d7cc;
+}
+.station:not(:last-child):after {
+  position: absolute;
+  right: -19px;
+  width: 16px;
+  text-align: center;
+  content: "→";
+  color: #67817c;
+  font-size: 16px;
+}
+.station small {
+  font: 11px var(--mono);
+  margin-top: 4px;
+}
+#inspect,
+.output {
+  padding: 14px 16px;
+  background: #e8efe8;
+  border-left: 3px solid #237464;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.running {
+  max-width: 1260px;
+  margin: auto;
+}
+.running .stage {
+  max-width: 680px;
+}
+.grid {
+  margin-top: 22px;
+  grid-template-columns: minmax(0, 1.85fr) minmax(330px, 1fr);
+}
+.panels,
+.prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.panels {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+  gap: 20px;
+}
+.panels button {
+  font-weight: 600;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--quiet);
+}
+.panels button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.chat {
+  padding-left: 7%;
+  min-width: 0;
+}
+.chat .row small {
+  color: #29664b;
+  font: 12px var(--mono);
+}
+.prompts {
+  margin-top: 14px;
+}
+.prompts button {
+  font-size: 12px;
+  border-radius: 16px;
+  background: white;
+}
+.prompts button:hover {
+  background: #ebeee6;
+}
+#conversation {
+  max-height: 470px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#chatForm {
+  display: flex;
+  align-items: center;
+  margin: 16px 0 10px;
+  background: white;
+  border: 1px solid #b5c4bb;
+  border-radius: 9px;
+  padding: 5px;
+}
+#chatForm input {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+#send {
+  padding: 10px;
+}
+.question {
+  margin: 15px 0 8px 8%;
+  background: #e0eae3;
+  border-radius: 10px 10px 0 10px;
+  padding: 10px 14px;
+}
+.reply,
+.sourceText,
+.passage,
+.proof {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.sourceText summary {
+  font: 12px var(--mono);
+  margin: 6px 0;
+  color: #236952;
+}
+.candidate,
+.passage {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.candidate summary,
+.passage summary {
+  margin: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+.candidate summary span {
+  float: right;
+  font-size: 13px;
+  color: #526a60;
+}
+.candidate p,
+.proof {
+  font-size: 14px;
+}
+.meter {
+  margin: 13px 0;
+  height: 5px;
+  background: #e4e8e2;
+}
+.meter div {
+  background: #2d8068;
+  height: 100%;
+}
+.proof code {
+  color: #a33b17;
+  padding-right: 5px;
+}
+.passage[open] summary {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+#chatMsg,
+#docMsg {
+  color: #963d26;
+  margin: 8px 0;
+}
+@media (max-width: 1060px) {
+  .flow {
+    gap: 15px;
+  }
+  .station {
+    flex-direction: column;
+    text-align: center;
+    padding: 9px 3px;
+  }
+  .station:not(:last-child):after {
+    right: -16px;
+    top: 34%;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .chat {
+    padding: 18px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 690px) {
+  .flow {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x proximity;
+  }
+  .station {
+    min-width: 89px;
+    scroll-snap-align: start;
+    font-size: 12px;
+  }
+  .panels {
+    gap: 12px;
+  }
+  .panels button {
+    font-size: 13px;
+  }
+  .candidate summary span {
+    display: block;
+    float: none;
+  }
+  .workflow .row {
+    display: block;
+  }
+  .grid {
+    display: block;
+  }
+  .chat {
+    margin-top: 20px;
+  }
+  .timeline {
+    overflow-wrap: anywhere;
+  }
+  .workflow {
+    padding-bottom: 9px;
+  }
+  .running .station.active {
+    background: #faeee4;
+  }
+}
+</style><div id="root"></div><script>const data={"suite": [["Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "Database pool exhaustion", ["E4", "E5"]], ["Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected", "Certificate expiry", ["E3"]], ["Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale", "Consumer backlog", ["E2", "E3"]], ["Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested", "Unresolved", []], ["Audio transcoder", "12:07 ERROR OOMKilled\n12:06 INFO Worker started", "Memory exhaustion", ["E1"]], ["Map tiles", "WARN HTTP 429\nERROR Too many requests", "Upstream throttling", ["E1", "E2"]], ["Asset tracker", "INFO Query started\n\nERROR NXDOMAIN on service lookup", "Name resolution failure", ["E3"]], ["Negated timeout", "WARN No pool timeout observed", "Unresolved", []], ["Healthy recovery", "INFO Certificate expired alert resolved", "Unresolved", []], ["Conflicting symptoms", "ERROR ENOTFOUND\nERROR Heap exhausted", "Unresolved", []], ["Misleading identifier", "INFO User 14290 logged in", "Unresolved", []], ["Load test", "INFO Memory pressure test\nWARN Test only, out of memory", "Unresolved", []]], "cases": [["Dispatch API latency", "Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested"], ["Radio link handshake failures", "Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected"], ["Delayed location updates", "Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale"], ["Unclassified packet loss", "Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested"], ["Dispatch retries and database delays", "Dispatch gateway", "10:02 INFO Dispatch release 5.1 deployed\n10:03 WARN Provider returned HTTP 429\n10:04 ERROR Pool timeout after 5000 ms\n10:05 ERROR Database connection pool exhausted\n10:06 CRITICAL Dispatch requests failing\n10:07 INFO DNS check passed"]], "roles": ["Triage", "Timeline analyst", "Knowledge retrieval", "Hypothesis analyst", "Evidence reviewer", "Response planner", "Report writer"], "books": [["Database pool exhaustion", ["pool exhausted", "too many connections", "pool timeout"], "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity."], ["Certificate expiry", ["certificate expired", "cert has expired", "certificate has expired"], "Check the certificate chain and expiry at each edge. Prepare a reviewed renewal and verify TLS handshakes."], ["Consumer backlog", ["consumer lag", "queue backlog", "queue depth"], "Compare arrival and processing rates. Inspect stalled consumers and dead letters before replay."], ["Memory exhaustion", ["oomkilled", "out of memory", "heap exhausted"], "Inspect container limits and allocation profiles. Compare memory use with the previous release."], ["Upstream throttling", ["429", "rate limit", "too many requests"], "Inspect provider quotas and retry volume. Review backoff and retry budgets."], ["Name resolution failure", ["nxdomain", "enotfound", "dns failure"], "Compare resolver responses and record changes. Verify names from the affected network."]], "sample": {"service": "Dispatch gateway", "logs": "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "trace": [{"role": "Triage", "detail": "P1 assigned"}, {"role": "Timeline analyst", "detail": "7 events ordered"}, {"role": "Knowledge retrieval", "detail": "1 runbook matched"}, {"role": "Hypothesis analyst", "detail": "Database pool exhaustion"}, {"role": "Evidence reviewer", "detail": "2 citations accepted"}, {"role": "Response planner", "detail": "Review steps prepared"}, {"role": "Report writer", "detail": "Report assembled"}], "events": [{"id": "E1", "line": "09:12 INFO Gateway release 4.8 rolled out", "level": "INFO"}, {"id": "E2", "line": "09:14 INFO Dispatch request volume stable", "level": "INFO"}, {"id": "E3", "line": "09:16 WARN Database connections 98% in use", "level": "WARN"}, {"id": "E4", "line": "09:17 ERROR Pool timeout after 5000 ms", "level": "ERROR"}, {"id": "E5", "line": "09:18 ERROR Connection pool exhausted on dispatch-db", "level": "ERROR"}, {"id": "E6", "line": "09:19 CRITICAL Dispatch API unavailable in zone B", "level": "CRITICAL"}, {"id": "E7", "line": "09:21 WARN Failover requested", "level": "WARN"}], "severity": "P1", "candidates": ["Database pool exhaustion"], "hypothesis": "Database pool exhaustion", "refs": ["E4", "E5"], "alternatives": [{"name": "Database pool exhaustion", "hits": ["E4", "E5"], "excluded": [], "check": "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity."}], "valid": true, "action": "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity.", "summary": "Dispatch gateway \u00b7 P1 \u00b7 7 observations. Database pool exhaustion is consistent with E4, E5. Confirm causality before intervening."}}
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function compare(events                  )                {
+  return data.books
+    .map(([name, terms, check]) => {
+      const hits           = [],
+        excluded           = [];
+      for (const e of events) {
+        if (
+          (terms            ).some((t) =>
+            new RegExp("\\b" + t + "\\b", "i").test(e.line),
+          )
+        ) {
+          (/\b(no|not|never|resolved|false|test|without)\b/i.test(e.line)
+            ? excluded
+            : hits
+          ).push(e.id);
+        }
+      }
+      return { name: String(name), check: String(check), hits, excluded };
+    })
+    .sort((a, b) => b.hits.length - a.hits.length);
+}
+function chunks(name        , content        , offset        ) {
+  const result            = [];
+  for (const paragraph of content.replaceAll("\r", "").split(/\n\s*\n/)) {
+    let rest = paragraph.trim();
+    while (rest) {
+      let size = rest.length > 780 ? rest.lastIndexOf(" ", 780) : rest.length;
+      if (size < 380 && rest.length > 780) size = 780;
+      result.push({
+        id: "D" + (offset + result.length + 1),
+        name,
+        text: rest.slice(0, size),
+      });
+      rest = rest.slice(size).trim();
+    }
+  }
+  return result;
+}
+function retrieveDocs(docs           , query        , live = false) {
+  const terms = (text        ) =>
+    new Set(
+      (text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter(
+        (w) =>
+          ![
+            "the",
+            "and",
+            "this",
+            "are",
+            "for",
+            "when",
+            "what",
+            "which",
+            "how",
+            "that",
+            "should",
+            "can",
+            "with",
+            "from",
+            "our",
+            "why",
+            "was",
+            "about",
+            "does",
+            "have",
+          ].includes(w),
+      ),
+    );
+  const q = terms(query),
+    words = docs.map((d) => terms(d.text)),
+    freq = new Map                ();
+  words.forEach((set) =>
+    set.forEach((word) => freq.set(word, (freq.get(word) || 0) + 1)),
+  );
+  const scores = words.map((set, i) => ({
+    doc: docs[i],
+    score:
+      [...set].reduce(
+        (sum, w) =>
+          sum + (q.has(w) ? Math.log(1 + docs.length / (freq.get(w) || 1)) : 0),
+        0,
+      ) / Math.sqrt(8 + set.size),
+  }));
+  return scores
+    .filter((x) => x.score > 0 || live)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map((x) => x.doc);
+}
 
 
 
@@ -834,27 +1219,16 @@ function local(service        , logs        )         {
     );
   const severity =
     "P" + (4 - Math.max(...events.map((e) => levels.indexOf(e.level))));
-  const hits = data.books
-    .map(([name, terms, action]) => ({
-      name: String(name),
-      action: String(action),
-      rows: events.filter((e) =>
-        (terms            ).some((t) =>
-          new RegExp("\\b" + t + "\\b", "i").test(e.line),
-        ),
-      ),
-    }))
-    .filter((b) => b.rows.length)
-    .sort((a, b) => b.rows.length - a.rows.length)
-    .slice(0, 3);
-  const top = hits[0],
-    valid =
-      !!top &&
-      hits[1]?.rows.length !== top.rows.length &&
-      top.rows.every(
-        (e) => !/\b(no|not|never|resolved|false|test|without)\b/i.test(e.line),
-      );
-  const refs = valid ? top.rows.map((e) => e.id) : [],
+  const alternatives = compare(events).filter(
+    (a) => a.hits.length || a.excluded.length,
+  );
+  const hits = alternatives.slice(0, 3),
+    top = hits[0];
+  const valid =
+    !!top?.hits.length &&
+    !top.excluded.length &&
+    hits[1]?.hits.length !== top.hits.length;
+  const refs = valid ? top.hits : [],
     hypothesis = valid ? top.name : "Unresolved";
   const details = [
     severity + " assigned",
@@ -868,6 +1242,7 @@ function local(service        , logs        )         {
   return {
     service,
     logs,
+    alternatives,
     events,
     severity,
     valid,
@@ -876,7 +1251,7 @@ function local(service        , logs        )         {
     candidates: hits.map((b) => b.name),
     trace: data.roles.map((role, i) => ({ role, detail: details[i] })),
     action: valid
-      ? top.action
+      ? top.check
       : "Collect correlated traces, recent changes and service metrics before recommending a fix.",
     summary:
       service +
@@ -1076,7 +1451,378 @@ function mount(root             , offline = false) {
     refresh();
     window.scrollTo(0, 0);
   }
+  let docs            = [],
+    turns         = [],
+    caseRef = r,
+    loading = false;
+  const shortRoles = [
+    "Triage",
+    "Timeline",
+    "Retrieval",
+    "Hypothesis",
+    "Review",
+    "Response",
+    "Report",
+  ];
+  const tasks = [
+    "Assign severity from the most urgent observation.",
+    "Order the log entries and preserve original line IDs.",
+    "Retrieve runbooks and supporting document passages.",
+    "Compare candidate failure modes against individual events.",
+    "Reject missing citations, negations and ties in supporting evidence.",
+    "Recommend a read-only check before any intervention.",
+    "Combine the finding, sources and next action for handoff.",
+  ];
+  function flow(steps        ) {
+    return (
+      '<div class="flow">' +
+      shortRoles
+        .map(
+          (name, i) =>
+            `<button class="station ${steps[i] ? "finished" : steps.length === i ? "active" : ""}" id="station${i}" ${steps[i] ? "" : "disabled"}><i>${steps[i] ? icon("check") : i + 1}</i><span>${name}<small>${steps[i]?.ms != null ? (steps[i].ms  < 1 ? "<1 ms" : Math.round(steps[i].ms ) + " ms") : steps[i] ? "Complete" : steps.length === i ? "Running" : "Queued"}</small></span></button>`,
+        )
+        .join("") +
+      '</div><div id="inspect" hidden></div>'
+    );
+  }
+  function bindFlow(steps        ) {
+    steps.forEach((step, i) =>
+      on("station" + i, () => {
+        const box = find("inspect"),
+          close = !box.hidden && box.dataset.index === String(i);
+        steps.forEach((_, j) =>
+          find("station" + j).setAttribute(
+            "aria-pressed",
+            String(!close && i === j),
+          ),
+        );
+        box.hidden = close;
+        box.dataset.index = String(i);
+        box.innerHTML = `<strong>${step.role && h(step.role)}</strong> · ${tasks[i]}<p>${h(step.detail)}</p>`;
+      }),
+    );
+  }
+  function alternatives() {
+    const rows = compare(r.events);
+    return (
+      `<p>Ranked by matching log lines. The bars count observations, not probabilities. A tie at the top leaves the diagnosis open.</p>` +
+      rows
+        .map((a) => {
+          const ids = [...a.hits, ...a.excluded];
+          return `<details class="candidate" ${ids.length ? "open" : ""}><summary><strong>${h(a.name)}</strong><span>${a.name === r.hypothesis ? "Selected · " : ""}${a.hits.length} ${a.hits.length === 1 ? "match" : "matches"}</span></summary><div class="meter"><div style="width:${(a.hits.length * 100) / r.events.length}%"></div></div>
+      ${
+        r.events
+          .filter((e) => ids.includes(e.id))
+          .map(
+            (e) =>
+              '<div class="proof"><code>' +
+              h(e.id) +
+              "</code> " +
+              h(e.line) +
+              (a.excluded.includes(e.id) ? " (excluded)" : "") +
+              "</div>",
+          )
+          .join("") || "<small>No direct evidence in this log.</small>"
+      }<p><strong>Check</strong> · ${h(a.check)}</p></details>`;
+        })
+        .join("")
+    );
+  }
+  function sources() {
+    const map                         = {};
+    r.events.forEach((e) => (map[e.id] = e.line));
+    docs.forEach((d) => (map[d.id] = d.name + " · " + d.text));
+    data.books.forEach(([n, , a], i) => (map["R" + (i + 1)] = n + " · " + a));
+    return map;
+  }
+  function offlineAnswer(q        ) {
+    const last = turns.at(-1),
+      lower = q.toLowerCase(),
+      rows = compare(r.events).filter(
+        (a) => a.hits.length || a.excluded.length,
+      );
+    const explicit = q.toUpperCase().match(/\b[EDR]\d+\b/g) || [];
+    const src = sources();
+    const answer = (answer        , citations          ) => ({
+      answer,
+      citations,
+    });
+    const no = answer(
+      "I couldn’t find support for that in this incident. Ask about an event ID, competing causes, severity or an attached document.",
+      [],
+    );
+    if (explicit.length)
+      return explicit.every((id) => src[id])
+        ? answer(
+            explicit
+              .map(
+                (id) =>
+                  id +
+                  " · " +
+                  src[id] +
+                  (r.refs.includes(id) ? " (cited)" : ""),
+              )
+              .join("\n"),
+            explicit,
+          )
+        : no;
+    if (/alternat|compet|other cause|compare|weaker/.test(lower))
+      return rows.length
+        ? answer(
+            rows
+              .map(
+                (a) =>
+                  a.name +
+                  " — " +
+                  a.hits.length +
+                  " matching events" +
+                  (a.excluded.length
+                    ? ", " + a.excluded.length + " excluded"
+                    : ""),
+              )
+              .join("\n"),
+            rows.flatMap((a) => a.hits),
+          )
+        : no;
+    if (/severity|priority|critical|\bp[1-4]\b/.test(lower))
+      return answer(
+        "The highest observed level sets priority " +
+          r.severity +
+          ". This describes impact, not diagnostic certainty.",
+        r.events
+          .filter(
+            (e) =>
+              e.level ===
+              ["", "CRITICAL", "ERROR", "WARN", "INFO"][Number(r.severity[1])],
+          )
+          .map((e) => e.id),
+      );
+    if (
+      /evidence|diagnos|why|cause|support|happen/.test(lower) &&
+      !/document|manual|guide/.test(lower)
+    )
+      return answer(r.summary, r.refs);
+    const selected = retrieveDocs(docs, q).slice(0, 2);
+    if (selected.length)
+      return answer(
+        selected.map((d) => d.text).join("\n"),
+        selected.map((d) => d.id),
+      );
+    if (/document|runbook|guide|manual/.test(lower) && docs.length) {
+      const matches = retrieveDocs(docs, r.hypothesis + " " + r.logs).slice(
+        0,
+        2,
+      );
+      if (matches.length)
+        return answer(
+          matches.map((d) => d.text).join("\n"),
+          matches.map((d) => d.id),
+        );
+    }
+    if (/next|action|check|fix|mitigat/.test(lower)) {
+      const idx = data.books.findIndex((b) => b[0] === r.hypothesis);
+      return answer(r.action, idx < 0 ? [] : ["R" + (idx + 1)]);
+    }
+    if (last && /those|these|that|them|more|explain/.test(lower))
+      return answer(
+        last.citations.map((id) => id + " · " + src[id]).join("\n") ||
+          no.answer,
+        last.citations,
+      );
+    return no;
+  }
+  function showChat() {
+    const log = find("conversation");
+    log.innerHTML =
+      turns
+        .map(
+          (t) =>
+            `<div class="question">${h(t.question)}</div><div class="reply">${h(t.answer)}</div>${t.citations.map((id) => '<details class="sourceText"><summary>' + h(id) + " · View source</summary>" + h(t.sources[id] || "Unavailable") + "</details>").join("")}`,
+        )
+        .join("") ||
+      "<p>Ask about the logs, compare explanations or look up an attached runbook.</p>";
+    if (loading) log.innerHTML += "<p>Checking sources…</p>";
+    log.scrollTop = log.scrollHeight;
+    find                   ("send").disabled = loading;
+  }
+  async function askQuestion(q        ) {
+    if (!q || loading) return;
+    const context = r,
+      src = sources(),
+      input = find                  ("question");
+    const auth =
+      token || (r.live ? find                  ("unlock")?.value : "");
+    if (r.live && !auth) {
+      find("chatMsg").textContent =
+        "Enter the operator token to continue this live case.";
+      return;
+    }
+    loading = true;
+    showChat();
+    find("chatMsg").textContent = "";
+    input.value = "";
+    try {
+      let result                                         ;
+      if (!context.live) result = offlineAnswer(q);
+      else {
+        const passages = retrieveDocs(
+          docs,
+          q + " " + (turns.at(-1)?.question || ""),
+          true,
+        ).map(({ id, text }) => ({ id, text }));
+        const res = await fetch("/api", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + auth,
+          },
+          body: JSON.stringify({
+            logs: context.logs,
+            question: q,
+            turns: turns.slice(-4).map((t) => ({
+              question: t.question,
+              answer: t.answer.slice(0, 1600),
+            })),
+            passages,
+          }),
+        });
+        if (!res.ok)
+          throw Error(
+            res.status === 429
+              ? "Provider limit reached. Retry later."
+              : res.status === 403
+                ? "Check the operator token."
+                : "Unable to verify the answer. Try a shorter question.",
+          );
+        result = await res.json();
+      }
+      if (context === r) {
+        turns.push({
+          question: q,
+          ...result,
+          sources: Object.fromEntries(
+            result.citations.map((id) => [id, src[id]]),
+          ),
+        });
+        turns = turns.slice(-20);
+      }
+    } catch (e) {
+      if (input.isConnected) {
+        input.value = q;
+        find("chatMsg").textContent = String(e);
+      }
+    } finally {
+      if (context === r) {
+        loading = false;
+        if (find("conversation")) showChat();
+      }
+    }
+  }
+  function bindPanels() {
+    bindFlow(r.trace);
+    function tab(active        ) {
+      for (const id of ["Evidence", "Hypotheses", "Documents"]) {
+        find("panel" + id).hidden = id !== active;
+        find("tab" + id).setAttribute("aria-pressed", String(id === active));
+      }
+    }
+    for (const id of ["Evidence", "Hypotheses", "Documents"])
+      on("tab" + id, () => tab(id));
+    function showDocs() {
+      const top = retrieveDocs(docs, r.logs + " " + r.hypothesis);
+      find("docList").innerHTML = docs.length
+        ? `<p>${docs.length} passages · ${top.length} lexical matches for this incident</p>` +
+          [...top, ...docs.filter((d) => !top.includes(d))]
+            .map(
+              (d) =>
+                `<details class="passage" ${top.includes(d) ? "open" : ""}><summary>${d.id} · ${h(d.name)}</summary>${h(d.text)}</details>`,
+            )
+            .join("")
+        : "<p>No references attached.</p>";
+      find("tabDocuments").textContent =
+        "Documents" +
+        (docs.length ? " (" + new Set(docs.map((d) => d.name)).size + ")" : "");
+    }
+    function attach(items           ) {
+      if (!items.length || docs.length + items.length > 180) {
+        find("docMsg").textContent =
+          "Use nonempty plain text with up to 180 passages total.";
+        return;
+      }
+      docs.push(...items);
+      showDocs();
+      find("docMsg").textContent =
+        "Ready. Ask a question or rerun this case with the document.";
+    }
+    on("exampleDoc", () => {
+      if (!docs.some((d) => d.name === "Dispatch SOP.md"))
+        attach(
+          chunks(
+            "Dispatch SOP.md",
+            "Pool timeout escalation: inspect waiting connections and transaction duration. Notify the database on-call engineer if the wait queue grows for five minutes.\n\nFor HTTP 429 throttling, check the upstream retry budget and the Retry-After header before increasing concurrency.",
+            docs.length,
+          ),
+        );
+    });
+    on("removeDocs", () => {
+      if (loading) return;
+      docs = [];
+      turns = [];
+      showDocs();
+      showChat();
+      find("docMsg").textContent = "Attachments and chat cleared.";
+    });
+    const upload = find                  ("documents");
+    upload.onchange = async () => {
+      const items            = [];
+      try {
+        const files = Array.from(upload.files || []);
+        if (files.length > 5) throw Error();
+        for (const file of files) {
+          if (!/\.(md|txt)$/i.test(file.name) || file.size > 100000)
+            throw Error();
+          const text = await file.text();
+          if (!text.trim() || text.includes("\0")) throw Error();
+          items.push(...chunks(file.name, text, docs.length + items.length));
+        }
+        if (upload.isConnected) attach(items);
+      } catch {
+        if (upload.isConnected)
+          find("docMsg").textContent =
+            "Select up to five UTF-8 .md or .txt files under 100 KB each.";
+      }
+      upload.value = "";
+    };
+    showDocs();
+    showChat();
+    on("compareCase", () => {
+      const [, service, logs] = data.cases.at(-1) ;
+      token = "";
+      run(service, logs);
+    });
+    on("chatEvidence", () =>
+      askQuestion("What evidence supports this diagnosis?"),
+    );
+    on("chatOther", () => askQuestion("Compare competing causes"));
+    on("chatDocs", () => {
+      tab("Documents");
+      find("panelDocuments").scrollIntoView({ block: "nearest" });
+    });
+    find("chatForm").onsubmit = (e) => {
+      e.preventDefault();
+      askQuestion(find                  ("question").value.trim());
+    };
+  }
   function home() {
+    if (caseRef !== r) {
+      turns = [];
+      loading = false;
+      docs = (r.passages || []).map((d) => ({
+        ...d,
+        name: d.name || "Reference",
+      }));
+      caseRef = r;
+    }
     const events = r.events
       .map((e) => {
         const cited = r.refs.includes(e.id);
@@ -1097,12 +1843,28 @@ function mount(root             , offline = false) {
     <div class="overview"><div class="finding"><label>Working hypothesis</label><h2>${h(r.hypothesis)}</h2>
     <p>${r.valid ? "Supported by " + r.refs.map((id) => "<code>" + h(id) + "</code>").join(" ") + ". Confirm the cause before intervening." : "The logs don’t establish a single cause."}</p>
     <div class="next">${icon("arrow")}<div><strong>Next step</strong><p>${h(r.action)}</p></div></div></div>${chart()}</div>
-    <div class="grid"><section class="timeline"><div class="row"><h3>Event timeline</h3>${button("filter", icon("pin") + "Cited only (" + r.refs.length + ")", "thin")}</div>
+    <div class="workflow"><div class="row"><h3>Agent workflow</h3><small>${r.live ? "Live run" : r.date ? "Rule-based run" : "Sample run"} · Select a stage to inspect</small></div>${flow(r.trace)}</div>
+    <div class="grid"><section class="timeline"><div class="panels">${["Evidence", "Hypotheses", "Documents"].map((x, i) => '<button id="tab' + x + '" aria-pressed="' + !i + '">' + x + "</button>").join("")}</div>
+    <div id="panelEvidence"><div class="row"><h3>Event timeline</h3>${button("filter", icon("pin") + "Cited only (" + r.refs.length + ")", "thin")}</div>
     <div class="head"><span>ID</span><span>Time</span><span>Level</span><span>Observation</span></div>
     <div id="events">${events}</div>
-    <div class="books">${icon("book")}<strong>Runbooks</strong><span>${r.candidates.map(h).join(" · ") || "No matches"}</span></div></section>
-    <aside><div class="row"><h3>Agent activity</h3><small>7 of 7 complete</small></div><div class="track">${trace(r.trace)}</div></aside></div>`,
+    <div class="books">${icon("book")}<strong>Runbooks</strong><span>${r.candidates.map(h).join(" · ") || "No matches"}</span></div></div>
+    <div id="panelHypotheses" hidden><div class="row"><h3>Competing explanations</h3>${button("compareCase", "Try mixed case", "thin")}</div>${alternatives()}</div>
+    <div id="panelDocuments" hidden><h3>Reference documents</h3>
+    <p>Add redacted text or Markdown files. Each file can be up to 100 KB. Documents stay in this tab until you change cases or refresh. Live questions and reruns send selected passages to the AI and embedding providers. Generated notes may be saved in history.</p>
+    <input type="file" id="documents" aria-label="Attach documents" multiple accept=".txt,.md"><div class="actions">${button("exampleDoc", "Load sample SOP", "thin")}${button("removeDocs", "Clear files & chat", "thin")}</div><small id="docMsg" role="status"></small><div id="docList"></div></div></section>
+    <aside class="chat"><div class="row"><h3>Ask Relay</h3><small>${r.live ? "Live AI" : "Local rules"}</small></div>
+    <div id="conversation" aria-live="polite"></div><div class="prompts">${button("chatEvidence", "Why this diagnosis?", "thin")}${button("chatOther", "Compare causes", "thin")}${button("chatDocs", "Attach documents", "thin")}</div>
+    ${r.live && !token ? '<input type="password" id="unlock" placeholder="Operator token" autocomplete="off">' : ""}
+    <form id="chatForm"><input id="question" aria-label="Incident question" placeholder="Ask a follow-up…" maxlength="500" required><button aria-label="Send" id="send" class="primary">${icon("arrow")}</button></form><small id="chatMsg" role="status"></small><small>${r.live ? "Live answers use provider quota. Check cited sources." : "Demo answers use keyword matching. Start a live run for AI chat."}</small></aside></div>`,
     );
+    bindPanels();
+    if (
+      r.service === data.cases.at(-1) [1] &&
+      r.logs === data.cases.at(-1) [2] &&
+      typeof window !== "undefined"
+    )
+      find("tabHypotheses").click();
     on("guide", walkthrough);
     on("rerun", () => form(true));
     on("filter", () => {
@@ -1127,6 +1889,22 @@ function mount(root             , offline = false) {
         ...r.events.map(
           (e) => (r.refs.includes(e.id) ? "* " : "") + e.id + " " + e.line,
         ),
+        "Competing hypotheses",
+        ...compare(r.events)
+          .filter((a) => a.hits.length || a.excluded.length)
+          .map(
+            (a) =>
+              a.name +
+              " · support " +
+              a.hits.join(", ") +
+              " · excluded " +
+              a.excluded.join(", "),
+          ),
+        ...turns.flatMap((t) => [
+          "Q: " + t.question,
+          "A: " + t.answer,
+          ...t.citations.map((id) => id + " " + t.sources[id]),
+        ]),
         "Execution",
         ...r.trace.map((t) => t.role + " — " + t.detail),
       ].join("\n");
@@ -1141,6 +1919,9 @@ function mount(root             , offline = false) {
     frame(
       "Investigation",
       `<h1>New investigation</h1><section><form id="form">Sample scenario<select id="preset"><option value="">Custom logs</option>${data.cases.map(([t], i) => '<option value="' + i + '">' + t + "</option>").join("")}</select>Service<input id="service" required maxlength="80"><div class="row">Event log<input type="file" id="importLog" aria-label="Import a text log" accept=".txt,.log,text/plain"></div><textarea id="logs" rows="9" required maxlength="10000" placeholder="09:15 ERROR Pool timeout"></textarea>
+ <details><summary>Attach a reference document ${reuse && docs.length ? "(" + docs.length + " passages already attached)" : ""}</summary>
+ <p>Optional .txt or .md up to 100 KB. Live runs send selected passages to embedding and AI providers. Generated notes may be saved. In demo mode, ask questions about the document after the run.</p>
+ <input type="file" id="runDoc" aria-label="Runbook for investigation" accept=".txt,.md"></details>
  <p>Use synthetic or redacted data. Demo history stays in this browser when storage is available.</p>
  ${offline ? "" : `<details><summary>Live mode · optional</summary><p>Entering a token enables calls to the configured AI provider (charges may apply) and saves the logs to Supabase. Clear it to use demo mode.</p><input type="password" autocomplete="off" id="token" placeholder="Operator token"></details>`}
  <p id="msg"></p><div class="actions"><button class="primary">Run investigation →</button><button type="button" id="cancel">Cancel</button></div></form></section>`,
@@ -1149,6 +1930,7 @@ function mount(root             , offline = false) {
       logs = find                     ("logs"),
       preset = find                   ("preset");
     const file = find                  ("importLog");
+    const extra = find                  ("runDoc");
     file.onchange = async () => {
       const item = file.files?.[0];
       if (!item) return;
@@ -1181,7 +1963,7 @@ function mount(root             , offline = false) {
       logs.value = c?.[2] || "";
     };
     on("cancel", home);
-    find("form").onsubmit = (e) => {
+    find("form").onsubmit = async (e) => {
       e.preventDefault();
       if (
         !logs.value.trim() ||
@@ -1192,11 +1974,36 @@ function mount(root             , offline = false) {
         return;
       }
       token = offline ? "" : find                  ("token").value;
-      run(service.value.trim(), logs.value);
+      const attached = reuse ? [...docs] : [];
+      const ref = extra.files?.[0];
+      if (ref) {
+        try {
+          if (!/\.(md|txt)$/i.test(ref.name) || ref.size > 100000)
+            throw Error();
+          const raw = await ref.text();
+          if (!extra.isConnected) return;
+          if (!raw.trim() || raw.includes("\0")) throw Error();
+          attached.push(...chunks(ref.name, raw, attached.length));
+          if (attached.length > 180) throw Error();
+        } catch {
+          find("msg").textContent =
+            "Use a UTF-8 text or Markdown runbook under 100 KB and 180 passages.";
+          return;
+        }
+      }
+      run(service.value.trim(), logs.value, attached);
     };
   }
-  async function run(service        , logs        ) {
+  async function run(
+    service        ,
+    logs        ,
+    attachments            = [],
+  ) {
+    const passages = retrieveDocs(attachments, logs, !!token).map(
+      ({ id, text }) => ({ id, text }),
+    );
     const steps         = [];
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
     root.innerHTML =
       '<main class="running"><label>' +
       (offline
@@ -1207,11 +2014,12 @@ function mount(root             , offline = false) {
       "</label><h1>Investigating " +
       h(service) +
       '</h1><section id="trace">' +
-      trace([]) +
+      flow([]) +
       "</section></main>";
     const add = async (step      ) => {
       steps.push(step);
-      find("trace").innerHTML = trace(steps);
+      find("trace").innerHTML = flow(steps) + trace(steps);
+      bindFlow(steps);
       await wait(offline ? 310 : 170);
     };
     try {
@@ -1226,7 +2034,12 @@ function mount(root             , offline = false) {
             "Content-Type": "application/json",
             Authorization: "Bearer " + token,
           },
-          body: JSON.stringify({ service, logs, live: !!token }),
+          body: JSON.stringify({
+            service,
+            logs,
+            live: !!token,
+            passages: token ? passages : [],
+          }),
         });
         if (!res.ok)
           throw Error(
@@ -1255,6 +2068,10 @@ function mount(root             , offline = false) {
       if (!result) throw Error("Incomplete stream");
       r = { ...result, date: new Date().toISOString(), live: !!token };
       title = service;
+      caseRef = r;
+      docs = attachments;
+      turns = [];
+      loading = false;
       if (!token) {
         saved = [r, ...saved].slice(0, 20);
         try {
@@ -1299,6 +2116,7 @@ function mount(root             , offline = false) {
       items.forEach((x, i) =>
         on(id + i, () => {
           r = x;
+          token = "";
           title = x.service;
           home();
         }),
@@ -1403,6 +2221,14 @@ function mount(root             , offline = false) {
     window.location.search.includes("demo=1")
   )
     walkthrough();
-  else home();
+  else if (
+    typeof window !== "undefined" &&
+    window.location.search.includes("mixed=1")
+  ) {
+    const [label, service, logs] = data.cases.at(-1) ;
+    r = local(service, logs);
+    title = label;
+    home();
+  } else home();
 }
 ;mount(document.getElementById("root"),true)</script></html>
