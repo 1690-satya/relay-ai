@@ -16,26 +16,6 @@ You can also open **Documents**, load the sample runbook and ask *“When do we 
 
 The public examples run on rules and keyword search, so you can try them without an account or API key. Live mode uses Groq or OpenAI and requires an operator token. All the incidents here are fictional.
 
-## Trace two investigations with Traccia
-
-Why does Relay accept a pool timeout but leave a DNS error and a memory error unresolved? Run the [local trace demo](scripts/trace_demo.py) from the repository root with Python 3.12.
-
-```sh
-python -m pip install -r requirements.txt traccia==0.1.37
-python -m scripts.trace_demo
-```
-
-Look for these two lines among the timing records.
-
-```text
-PASS Dispatch gateway -> Database pool exhaustion E4, E5
-PASS Conflicting symptoms -> Unresolved (no citations)
-```
-
-Each investigation has a trace ID shared by its seven stages. Find `relay.review` and compare `relay.accepted` and `relay.citation_count`. The first case has two supporting lines. In the second, two explanations tie, so the reviewer accepts neither.
-
-Run `python -m scripts.trace_demo --all` to check every synthetic case. A wrong verdict, citation set, acceptance decision or stage count makes the command exit with a failure. This uses the rule-based LangGraph workflow and the Traccia console exporter. It needs no API keys and leaves the hosted app unchanged.
-
 ## How it works
 
 The [Next.js dashboard](app/dashboard.ts) sends the logs to [FastAPI](api/index.py). The server streams results as each of the seven [LangGraph stages](relay/engine.py) finishes. Click a stage to see what it produced.
