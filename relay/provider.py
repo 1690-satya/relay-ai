@@ -103,7 +103,22 @@ def search(s):
     )
 
 
+def record_usage(usage, reply):
+    counts = getattr(reply, "usage_metadata", None) or {}
+    usage["calls"] += 1
+    if not all(isinstance(counts.get(k), int) for k in ("input_tokens", "output_tokens")):
+        usage["missing"] = True
+        return
+    usage["input"] += counts["input_tokens"]
+    usage["output"] += counts["output_tokens"]
+
+
+def meter():
+    return dict(model=chat_options()["model"], calls=0, input=0, output=0, missing=False)
+
+
 def investigate(s):
+    usage = meter()
     names = s["candidates"].copy()
 
     @tool
@@ -162,13 +177,14 @@ def investigate(s):
         reply = model.bind_tools(
             allowed, tool_choice="required", parallel_tool_calls=False
         ).invoke(messages)
+        record_usage(usage, reply)
         messages.append(reply)
         call = reply.tool_calls[0]
         args = call["args"]
         if call["name"] == "conclude":
             conclude.invoke(args)
             return dict(
-                candidates=names, hypothesis=args["hypothesis"], refs=args["refs"]
+                usage=usage, candidates=names, hypothesis=args["hypothesis"], refs=args["refs"]
             )
         outcome = tools[call["name"]].invoke(args)
         messages.append(ToolMessage(content=outcome, tool_call_id=call["id"]))
@@ -259,6 +275,8 @@ def specialists(stages):
             reply = model.bind_tools(
                 [Assessment], tool_choice="required", parallel_tool_calls=False
             ).invoke(messages)
+            delta["usage"] = meter()
+            record_usage(delta["usage"], reply)
             result = Assessment.model_validate(reply.tool_calls[0]["args"])
             ids = {e["id"] for e in view["events"]}
             note = result.note[:180].strip()

@@ -106,6 +106,7 @@ class State(TypedDict, total=False):
     summary: str
     trace: list
     advisory: str
+    usage: dict
 
 
 def matches(text, book):
@@ -260,6 +261,21 @@ def pipeline(initial, live=False, graph=True):
         stages[2:4] = [search, investigate]
         stages = specialists(stages)
 
+    # Time stage bodies only. Graph setup and stream scheduling are separate.
+    durations = {}
+
+    def timed(fn):
+        def invoke(state):
+            start = time.perf_counter()
+            delta = fn(state)
+            durations[fn.__name__] = (time.perf_counter() - start) * 1000
+            return delta
+
+        invoke.__name__ = fn.__name__
+        return invoke
+
+    stages = [timed(fn) for fn in stages]
+
     def sequential():
         for fn in stages:
             yield fn(state)
@@ -277,14 +293,15 @@ def pipeline(initial, live=False, graph=True):
         for update in g.compile().stream(state, stream_mode="updates"):
             yield next(iter(update.values()))
 
-    started = time.perf_counter()
     for i, delta in enumerate(compiled() if graph else sequential()):
-        ms = round((time.perf_counter() - started) * 1000, 2)
+        ms = round(durations[stages[i].__name__], 3)
+        usage = delta.pop("usage", None)
         state.update(delta)
         step = dict(role=ROLES[i], detail=detail(i, state), ms=ms)
+        if usage:
+            step["usage"] = usage
         if delta.get("advisory"):
             step["detail"] += " · AI note — " + delta["advisory"]
         state["trace"].append(step)
         yield {"step": step}
-        started = time.perf_counter()
     yield {"result": state}

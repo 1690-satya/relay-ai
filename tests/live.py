@@ -41,6 +41,7 @@ def respond(req):
             id="test",
             object="chat.completion",
             created=1,
+            usage=dict(prompt_tokens=20, completion_tokens=5, total_tokens=25),
             model=body["model"],
             choices=[dict(index=0, finish_reason="tool_calls", message=msg)],
         ),
@@ -109,6 +110,9 @@ def check(mode):
             from relay.engine import pipeline
 
             list(pipeline(dict(service=service, logs=logs), True))
+        usage = [step["usage"] for step in result["result"]["trace"]]
+        assert sum(row["calls"] for row in usage) == 8
+        assert usage[3]["input"] == 40 and usage[3]["output"] == 10
         assert result["result"]["valid"] and len(events) == 8
         assert (
             calls.count("Assessment") == 6
@@ -153,6 +157,7 @@ def check(mode):
                     id="retry",
                     model=data["model"],
                     created=1,
+            usage=dict(prompt_tokens=20, completion_tokens=5, total_tokens=25),
                     object="chat.completion",
                     choices=[dict(index=0, message=message, finish_reason="stop")],
                 ),

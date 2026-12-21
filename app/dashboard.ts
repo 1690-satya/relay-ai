@@ -6,7 +6,18 @@ type Turn = {
   citations: string[];
   sources: Record<string, string>;
 };
-type Step = { role: string; detail: string; ms?: number };
+type Step = {
+  role: string;
+  detail: string;
+  ms?: number;
+  usage?: {
+    model: string;
+    input: number;
+    output: number;
+    calls: number;
+    missing: boolean;
+  };
+};
 type Alternative = {
   name: string;
   hits: string[];
@@ -225,10 +236,11 @@ export function mount(root: HTMLElement, offline = false) {
     icons[key] +
     '"/></svg>';
   function frame(tab: string, body: string) {
-    root.innerHTML = `<header><div class="bar"><strong><svg aria-hidden="true" width="35" height="34" viewBox="0 0 35 34"><path fill="#e3522d" d="M0 27 10 7h6L6 27zm10 0L20 7h6L16 27zm10 0L30 7h5L25 27z"/></svg>Relay</strong><nav>${["Investigation", "History", "Benchmarks"].map((t) => button(t, t, tab === t ? "sel" : "")).join("")}</nav><span class="mode">${offline ? "Offline demo" : r.live ? "Live AI" : "Demo mode"}</span>${button("new", icon("plus") + "New investigation", "primary")}</div></header><main>${body}</main>`;
+    root.innerHTML = `<header><div class="bar"><strong><svg aria-hidden="true" width="35" height="34" viewBox="0 0 35 34"><path fill="#e3522d" d="M0 27 10 7h6L6 27zm10 0L20 7h6L16 27zm10 0L30 7h5L25 27z"/></svg>Relay</strong><nav>${["Investigation", "Run lab", "History", "Benchmarks"].map((t) => button(t === "Run lab" ? "lab" : t, t, tab === t ? "sel" : "")).join("")}</nav><span class="mode">${offline ? "Offline demo" : r.live ? "Live AI" : "Demo mode"}</span>${button("new", icon("plus") + "New investigation", "primary")}</div></header><main>${body}</main>`;
     on("new", () => form(false));
     on("Investigation", home);
     on("History", historyPage);
+    on("lab", lab);
     on("Benchmarks", benchmark);
   }
   function trace(steps: Step[]) {
@@ -741,6 +753,262 @@ export function mount(root: HTMLElement, offline = false) {
       askQuestion(find<HTMLInputElement>("question").value.trim());
     };
   }
+  const decisions = new WeakMap<Result, string[]>();
+  function lab() {
+    const incident = r;
+    const audit = decisions.get(r) || [];
+    decisions.set(r, audit);
+    frame(
+      "Run lab",
+      `<div class="lab">
+      <div class="top"><div><label>Run lab / ${h(r.service)}</label><h1>${h(title)}</h1></div>
+      <div class="actions">${button("returnCase", "Back to case")}${button("audit", "Export review", "primary")}</div></div>
+      <div class="labGrid">
+      <article class="labBox"><div class="row"><h3>Execution waterfall</h3><small id="duration"></small></div>
+      <div id="bars"></div><div id="stageNote" aria-live="polite"></div>
+      <div id="cost"></div></article>
+      <article class="labBox gate"><label>01 / Decision policy</label><h3>Review a handoff</h3>
+      <p>Only supported findings can enter a handoff. A reviewer must approve the draft before export. Infrastructure changes are blocked.</p>
+      <select id="operation" aria-label="Proposed action"><option value="handoff">Prepare team handoff</option><option value="read">Inspect cited logs</option><option value="change">Restart service</option></select>
+      ${button("evaluate", "Check policy", "primary")}<div id="gateVerdict" aria-live="polite"></div>
+      <small>Local review exercise · No external actions</small>
+      <details open><summary>Decision log</summary><div id="auditTrail"></div></details></article></div>
+      <div class="labGrid">
+      <article class="labBox"><label>02 / Evidence replay</label><h3>What if a log line is missing?</h3>
+      <p>Uncheck observations to rerun the local rules. The original investigation stays intact.</p>
+      <div class="actions">${button("drop", "Remove citations", "thin")}${button("resetLab", "Restore all", "thin")}</div>
+      <div id="lines">${r.events.map((e, i) => `<label><input type="checkbox" checked value="${i}"><code>${h(e.id)}</code><span>${h(e.line)}</span></label>`).join("")}</div>
+      <div id="replayResult" aria-live="polite"></div></article>
+      <article class="labBox"><label>03 / Prompt comparison</label><h3>Ask the same case two ways</h3>
+      <p>${r.live ? "Uses two live questions and provider quota. Only the original logs are included." : "Uses local keyword rules and the original case. No model calls."}</p>
+      ${r.live && !token ? '<input id="labToken" type="password" aria-label="Operator token" placeholder="Operator token">' : ""}
+      ${["Why this diagnosis?", "Compare competing causes"].map((q, i) => `<label class="prompt">${i ? "B" : "A"}<input id="prompt${i}" maxlength="500" value="${q}"></label>`).join("")}
+      ${button("comparePrompts", "Compare answers", "primary")}<div id="answers" aria-live="polite"></div></article></div></div>`,
+    );
+    window.scrollTo(0, 0);
+    on("returnCase", home);
+    function download(name: string, body: object) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }),
+      );
+      a.download = name + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    const entry = () => ({
+      service: r.service,
+      run: r.date || "sample",
+      finding: r.hypothesis,
+      citations: r.refs,
+      decisions: audit,
+    });
+    on("audit", () => download("Relay-review", entry()));
+    const showAudit = () =>
+      (find("auditTrail").innerHTML =
+        audit
+          .slice(-5)
+          .reverse()
+          .map((x) => `<p>${h(x)}</p>`)
+          .join("") || "No decisions yet.");
+    function record(action: string) {
+      audit.push(new Date().toISOString() + " · " + action);
+      showAudit();
+    }
+    showAudit();
+    const op = find<HTMLSelectElement>("operation"),
+      verdict = find("gateVerdict");
+    op.onchange = () => verdict.replaceChildren();
+    on("evaluate", () => {
+      const reason =
+        op.value === "change"
+          ? "Blocked · Service changes disabled"
+          : op.value === "read"
+            ? "Allowed · Read only"
+            : !r.valid || !r.refs.length
+              ? "Blocked · No supported diagnosis"
+              : "Pending · Handoff needs approval";
+      record(reason);
+      verdict.innerHTML = `<strong>${reason}</strong>`;
+      if (op.value === "read")
+        verdict.innerHTML +=
+          r.events
+            .filter((e) => r.refs.includes(e.id))
+            .map((e) => `<p>${h(e.id)} · ${h(e.line)}</p>`)
+            .join("") || "<p>No citations</p>";
+      if (op.value !== "handoff" || !r.valid || !r.refs.length) return;
+      verdict.innerHTML += `<p>${h(r.summary)}</p><p>${h(r.action)}</p><div class="actions">${button("approve", "Approve")}${button("deny", "Reject")}</div>`;
+      on("deny", () => {
+        record("Rejected handoff");
+        verdict.textContent = "Handoff rejected.";
+      });
+      on("approve", () => {
+        record("Approved handoff");
+        verdict.innerHTML = button("handoff", "Download approved handoff");
+        on("handoff", () => {
+          record("Exported handoff");
+          download("Relay-handoff", {
+            ...entry(),
+            summary: r.summary,
+            next: r.action,
+          });
+        });
+      });
+    });
+    function bars(steps: Step[], sample = false) {
+      const total = steps.reduce((n, s) => n + (s.ms || 0), 0);
+      let offset = 0;
+      find("duration").textContent =
+        (sample ? "Rule replay · " : "") + total.toFixed(2) + " ms";
+      find("bars").innerHTML = steps
+        .map((s, i) => {
+          const start = offset;
+          offset += s.ms || 0;
+          const scale = 100 / (total || 1);
+          return `<button class="spanRow" id="span${i}"><span>${h(s.role)}</span><i><b style="left:${start * scale}%;width:${(s.ms || 0) * scale}%"></b></i><code>${(s.ms || 0).toFixed(2)}</code></button>`;
+        })
+        .join("");
+      steps.forEach((s, i) =>
+        on("span" + i, () => {
+          steps.forEach((_, j) =>
+            find("span" + j).setAttribute("aria-pressed", String(i === j)),
+          );
+          find("stageNote").textContent =
+            s.detail +
+            (s.usage
+              ? " · " +
+                s.usage.calls +
+                " calls · " +
+                (s.usage.missing
+                  ? "Usage unavailable"
+                  : s.usage.input + " in / " + s.usage.output + " out")
+              : "");
+        }),
+      );
+      find("span4").click();
+    }
+    const holder = find("bars");
+    if (r.trace.every((s) => typeof s.ms === "number")) bars(r.trace);
+    else if (offline || r.live)
+      holder.textContent = "This recording has no stage timings.";
+    else {
+      holder.innerHTML = button("measure", "Measure a rule-based replay");
+      on("measure", async () => {
+        holder.textContent = "Timing seven stages…";
+        try {
+          const res = await fetch("/api", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              service: incident.service,
+              logs: incident.logs,
+              live: false,
+            }),
+          });
+          if (!res.ok) throw Error();
+          const result = JSON.parse(
+            (await res.text()).trim().split("\n").at(-1)!,
+          ).result;
+          if (!result?.trace?.length) throw Error();
+          if (holder.isConnected) bars(result.trace, true);
+        } catch {
+          holder.textContent = "Timing unavailable. Reopen Run lab to retry.";
+        }
+      });
+    }
+    if (incident === data.sample && !offline)
+      holder.querySelector<HTMLButtonElement>("#measure")?.click();
+    const usage = r.trace.flatMap((s) => (s.usage ? [s.usage] : []));
+    const cost = find("cost");
+    cost.textContent = r.live
+      ? "Token counts unavailable for this run."
+      : "0 model calls · $0.00 · Rule-based investigation";
+    if (r.live && usage.length === 7 && !usage.some((u) => u.missing)) {
+      const sum = (key: "input" | "output" | "calls") =>
+        usage.reduce((a, u) => a + u[key], 0);
+      cost.innerHTML = `<b>${h(usage[0].model)}</b> · ${sum("calls")} calls · ${sum("input")} input / ${sum("output")} output tokens
+      <p>Estimate chat cost in USD per million tokens. Excludes embeddings and follow-ups.</p>
+      <div class="actions"><input aria-label="Input rate" id="rateIn" type="number" min="0" step="any" placeholder="Input $"><input aria-label="Output rate" id="rateOut" type="number" min="0" step="any" placeholder="Output $"><b id="estimate"></b></div>`;
+      cost.oninput = () => {
+        const rates = ["rateIn", "rateOut"].map(
+          (id) => find<HTMLInputElement>(id).valueAsNumber,
+        );
+        find("estimate").textContent = rates.every(
+          (n) => Number.isFinite(n) && n >= 0,
+        )
+          ? "$" +
+            (
+              (rates[0] * sum("input") + rates[1] * sum("output")) /
+              1e6
+            ).toFixed(6)
+          : "";
+      };
+    }
+    const lines = Array.from(find("lines").querySelectorAll("input"));
+    function replay() {
+      const logs = r.logs.split(/\r?\n/);
+      lines.forEach((x, i) => {
+        if (!x.checked) logs[Number(r.events[i].id.slice(1)) - 1] = "";
+      });
+      const result = logs.join("\n").trim()
+        ? local(r.service, logs.join("\n"))
+        : null;
+      find("replayResult").innerHTML =
+        `Original · ${h(r.hypothesis)}<br><b>Replay · ${result ? h(result.hypothesis) : "No observations"}</b> · ${result?.refs.map(h).join(", ") || "No citations"}`;
+    }
+    find("lines").onchange = replay;
+    on("drop", () => {
+      lines.forEach((x, i) => (x.checked = !r.refs.includes(r.events[i].id)));
+      replay();
+    });
+    on("resetLab", () => {
+      lines.forEach((x) => (x.checked = true));
+      replay();
+    });
+    replay();
+    const answers = find("answers"),
+      submit = find<HTMLButtonElement>("comparePrompts");
+    on("comparePrompts", async () => {
+      const qs = [0, 1].map((i) =>
+        find<HTMLInputElement>("prompt" + i).value.trim(),
+      );
+      const auth = token || find<HTMLInputElement>("labToken")?.value;
+      if (qs.some((q) => !q) || (r.live && !auth)) {
+        answers.textContent = "Fill in both questions and any required token.";
+        return;
+      }
+      submit.disabled = true;
+      answers.textContent = "Comparing…";
+      const results = await Promise.all(
+        qs.map(async (q, i) => {
+          const start = performance.now();
+          try {
+            let answer: { answer: string; citations: string[] };
+            if (!incident.live) answer = offlineAnswer(q);
+            else {
+              const response = await fetch("/api", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + auth,
+                },
+                body: JSON.stringify({ logs: incident.logs, question: q }),
+              });
+              if (!response.ok) throw Error();
+              answer = await response.json();
+            }
+            return `<div><b>${i ? "B" : "A"} · ${h(q)}</b><p>${h(answer.answer)}</p><small>${answer.citations.map(h).join(", ") || "No citations"} · ${(performance.now() - start).toFixed(2)} ms</small></div>`;
+          } catch {
+            return (
+              (i ? "B" : "A") + " · Failed. Check operator access and quota."
+            );
+          }
+        }),
+      );
+      answers.innerHTML = results.join("");
+      submit.disabled = false;
+    });
+  }
   function home() {
     if (caseRef !== r) {
       turns = [];
@@ -1157,5 +1425,10 @@ export function mount(root: HTMLElement, offline = false) {
     r = local(service, logs);
     title = label;
     home();
-  } else home();
+  } else if (
+    typeof window !== "undefined" &&
+    window.location.search.includes("lab=1")
+  )
+    lab();
+  else home();
 }

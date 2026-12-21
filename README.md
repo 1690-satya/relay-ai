@@ -16,6 +16,14 @@ You can also open **Documents**, load the sample runbook and ask *“When do we 
 
 The public examples run on rules and keyword search, so you can try them without an account or API key. Live mode uses Groq or OpenAI and requires an operator token. All the incidents here are fictional.
 
+## What happens when the evidence disappears?
+
+Open [Run lab](https://relay-ai-threadripper.vercel.app/?lab=1). The waterfall times each stage of a fresh rule-based replay of the sample. Click a bar to see its output. Remove the cited lines in Evidence replay and compare the result with the original. The replay runs in your browser and leaves the case untouched.
+
+Try **Restart service** under Decision policy. Relay blocks it. Switch to **Prepare team handoff** to inspect the draft, approve or reject it, and export the review. This is a browser exercise. Decisions last for the current case in memory, and Relay has no access to your infrastructure.
+
+Prompt comparison uses local rules in the demo. In live mode it sends two independent questions about the original logs to the configured model. Investigation token counts come from the model responses. Enter your own rates to estimate chat costs, excluding embeddings and follow-ups.
+
 ## How it works
 
 The [Next.js dashboard](app/dashboard.ts) sends the logs to [FastAPI](api/index.py). The server streams results as each of the seven [LangGraph stages](relay/engine.py) finishes. Click a stage to see what it produced.
