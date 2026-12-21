@@ -2,8 +2,8 @@
 :root {
   --ink: #182f2d;
   --quiet: #576a65;
-  --line: #d6dcd5;
-  --paper: #fafaf6;
+  --line: #dbe1e0;
+  --paper: #fbfcfc;
   --accent: #c64420;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
@@ -186,20 +186,20 @@ figure {
 }
 h1,
 h2 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  line-height: 1.06;
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.16;
   letter-spacing: -0.04em;
 }
 h1 {
-  font-size: clamp(38px, 4.4vw, 62px);
+  font-size: clamp(30px, 3.3vw, 42px);
   margin: 11px 0 26px;
 }
 .top h1 {
   margin-bottom: 0;
 }
 h2 {
-  font-size: clamp(30px, 2.8vw, 42px);
+  font-size: clamp(24px, 2.3vw, 32px);
   margin: 12px 0;
 }
 h3 {
@@ -213,7 +213,7 @@ h3 {
   grid-template-columns: minmax(0, 1.72fr) minmax(320px, 1fr);
 }
 .overview {
-  background: #f0f1e9;
+  background: #f0f4f3;
   border-radius: 10px;
   overflow: hidden;
 }
@@ -1081,7 +1081,7 @@ label,
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 7px;
   background: #fff;
   overflow-wrap: anywhere;
 }
@@ -1127,7 +1127,7 @@ label,
   margin: 12px 0;
 }
 .gate {
-  background: #f0f4ed;
+  background: #f4f7f6;
 }
 .gate select {
   background: white;
@@ -1242,215 +1242,231 @@ label,
   border: 0;
   padding: 0;
 }
-.welcome {
-  padding-top: clamp(18px, 4vw, 68px);
-}
-.hero {
-  display: grid;
-  grid-template-columns: 1.16fr 1fr;
-  align-items: center;
-  gap: 6%;
-  padding-bottom: clamp(40px, 6vw, 86px);
-}
-.kicker,
-.previewTop span:last-child,
-.previewBottom,
-.launches button span:first-child {
-  font: 12px/1.45 var(--mono);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-.kicker {
+.deskTop,
+.deskFoot,
+.deskLabel,
+footer,
+.shortGuide,
+.faq {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  color: #9e3519;
+  gap: 24px;
 }
-.kicker:before {
-  content: "";
-  width: 24px;
-  height: 2px;
-  background: #d6532b;
+.deskTop {
+  margin: 8px 0 32px;
 }
-.intro h1 {
-  font-size: clamp(46px, 5.25vw, 74px);
-  line-height: 1.04;
-  margin: 20px 0;
-  letter-spacing: -0.05em;
+.deskTop h1 {
+  margin: 0 0 12px;
 }
-.intro h1 em {
-  font-weight: 400;
-  color: #b14223;
+.deskTop p,
+.shortGuide p {
+  max-width: 590px;
+  color: var(--quiet);
+  line-height: 1.55;
+  font-size: 16px;
 }
-.intro p,
-.lessonBody > div:first-child > p {
-  max-width: 500px;
-  font-size: clamp(17px, 1.4vw, 19px);
-  line-height: 1.58;
-  color: #455951;
+.tourLink {
+  flex-shrink: 0;
 }
-.intro .actions {
-  margin: 28px 0 12px;
-  flex-wrap: wrap;
-}
-.intro button {
-  padding: 13px 17px;
+.tourLink button {
+  width: 100%;
   font-size: 15px;
-  min-height: 50px;
 }
-.intro small {
+.tourLink small,
+.deskFoot small {
+  display: block;
   font-size: 13px;
   color: var(--quiet);
 }
-.preview {
-  border-radius: 14px;
+.tourLink small {
+  margin-top: 8px;
+  text-align: center;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(320px, 34%) 1fr;
+  border: 1px solid #c9d2d1;
+  background: white;
+  border-radius: 8px;
   overflow: hidden;
-  background: #102f2c;
-  color: #fff;
-  box-shadow: 0 22px 42px -28px #102f2c66;
+  box-shadow: 0 2px 4px #17323507;
 }
-.previewTop,
-.previewBottom,
-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.inbox {
+  border-right: 1px solid var(--line);
+  background: #f8faf9;
 }
-.previewTop,
-.previewBottom {
-  padding: 20px 7%;
-}
-.previewTop {
-  border-bottom: 1px solid #37514d;
-  font-size: 18px;
+.deskLabel {
+  height: 48px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 22px;
   font-weight: 600;
-  letter-spacing: -0.5px;
+  font-size: 14px;
 }
-.previewTop span:last-child,
-.previewBottom {
-  color: #b7d1c7;
-  font-size: 11px;
+.deskLabel span {
+  font: 12px var(--mono);
+  color: var(--quiet);
 }
-.previewBody {
-  padding: 16px 7%;
-  background-image: radial-gradient(#a6d5c212 0.9px, transparent 0.9px);
-  background-size: 14px 14px;
-}
-.incidentLine {
+.sampleItem {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
   display: grid;
-  grid-template-columns: 76px auto;
-  align-items: center;
-  padding: 15px 0;
-  position: relative;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 17px 20px;
+  text-align: left;
+  width: 100%;
 }
-.incidentLine span {
-  font: 14px var(--mono);
-  color: #b8cec6;
+.sampleItem strong {
+  display: block;
+  font-weight: 550;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
 }
-.incidentLine b {
-  font-size: 16px;
-  font-weight: 500;
-  position: relative;
-  padding-left: 21px;
+.sampleItem small {
+  display: block;
+  margin-top: 6px;
+  font: 12px/1.4 var(--mono);
+  color: var(--quiet);
 }
-.incidentLine:not(:last-child):after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  bottom: -50%;
-  left: 76px;
-  width: 1px;
-  background: #62827a;
+.sampleItem:last-child {
+  border: 0;
 }
-.incidentLine b:before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: calc(50% - 4px);
-  height: 9px;
-  width: 9px;
-  border-radius: 100%;
-  background: #a5c4b9;
-  box-shadow: 0 0 0 5px #183933;
-  z-index: 1;
+.sampleItem[aria-pressed="true"] {
+  background: #e2efec;
+  box-shadow: inset 3px 0 #16715e;
+  color: #0f5248;
 }
-.hot b:before,
-.alert b:before {
-  background: #ff9365;
-  box-shadow: 0 0 0 5px #4a3e32;
+.sampleItem:hover {
+  background: #eef3f1;
 }
-.alert b {
-  color: #ffac82;
+.sampleItem svg {
+  align-self: center;
 }
-.previewBottom {
-  border-top: 1px solid #37514d;
+#mobileSample {
+  display: none;
 }
-.previewBottom span:last-child {
-  background: #58372a;
-  color: #ffc6a6;
-  padding: 4px 8px;
-  border-radius: 4px;
-}
-.startLinks,
-.faq,
-footer {
-  border-top: 1px solid var(--line);
-  padding: 30px 0;
-}
-.launches {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 26px -16px 10px;
-}
-.launches button {
+.logPane {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 10px;
-  border: none;
-  padding: 14px 20px;
-  text-align: left;
-}
-.launches button span:first-child {
-  display: flex;
   justify-content: space-between;
-  color: var(--accent);
-  margin-bottom: 6px;
+  min-width: 0;
 }
-.launches strong {
-  font-size: 19px;
+#preview p {
+  font-size: 18px;
+  line-height: 1.45;
+  letter-spacing: -0.3px;
+  padding: 20px 24px;
+  max-width: 680px;
+  font-weight: 500;
+}
+.rawLog {
+  margin: 0 22px 16px;
+  background: #f6f8f8;
+  border: 1px solid #e6ebeb;
+  padding: 9px 0;
+  border-radius: 5px;
+}
+.logLine {
+  display: grid;
+  grid-template-columns: 54px 78px 1fr;
+  padding: 6px 15px;
+  font: 13px/1.48 var(--mono);
+}
+.logLine time,
+.levelINFO {
+  color: #5f7377;
+}
+.levelWARN {
+  color: #945909;
+}
+.levelERROR,
+.levelCRITICAL {
+  color: #b3331c;
   font-weight: 600;
-  letter-spacing: -0.5px;
 }
-.launches button span:last-child,
+.logLine:has(.levelCRITICAL) {
+  background: #ffede5;
+}
+.deskFoot {
+  gap: 10px;
+  padding: 10px 22px 20px;
+  flex-wrap: wrap;
+}
+.shortGuide,
+.faq {
+  margin: 36px 0 0;
+  border-top: 1px solid var(--line);
+  padding: 26px 0 4px;
+  align-items: start;
+}
+.shortGuide > div:first-child,
+.faq h2 {
+  width: 32%;
+}
+.shortGuide h2,
+.faq h2 {
+  font-size: 21px;
+  margin: 10px 0;
+}
+.shortGuide p {
+  font-size: 14px;
+}
+.toolIndex,
+.faq > div {
+  flex: 1;
+}
+.toolIndex button {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  align-items: center;
+  padding: 14px 4px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  width: 100%;
+}
+.toolIndex span {
+  color: var(--quiet);
+}
+.toolIndex strong {
+  font-weight: 600;
+}
+footer {
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.kicker {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.lessonBody > div:first-child > p {
+  font-size: 17px;
+  line-height: 1.6;
+  color: #465659;
+}
 .faq p,
 .hint,
-.speaker p,
 .lessonCard p {
   font-size: 15px;
   font-weight: 400;
   line-height: 1.6;
   color: #485f58;
 }
-.faq {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: 20px;
-  padding-bottom: 48px;
-}
 .faq details {
   border-bottom: 1px solid var(--line);
-  padding: 18px 0;
+  padding: 15px 0;
 }
-.faq summary,
-.speaker summary {
+.faq summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 550;
 }
 .faq p,
-.speaker p,
 .lessonCard p {
   margin-top: 12px;
 }
@@ -1492,7 +1508,7 @@ footer a {
   align-items: start;
 }
 .lesson h1 {
-  font-size: clamp(38px, 4vw, 58px);
+  font-size: clamp(29px, 3vw, 41px);
   margin-top: 0;
   outline: none;
 }
@@ -1500,7 +1516,7 @@ footer a {
   padding: clamp(18px, 2.4vw, 32px);
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 7px;
   min-width: 0;
 }
 .lessonCard h3 {
@@ -1528,12 +1544,7 @@ footer a {
 .lessonLine code {
   color: var(--accent);
 }
-.speaker {
-  margin-top: 26px;
-  border-left: 3px solid #da744d;
-  background: #f6efe6;
-  padding: 14px 18px;
-}
+
 .lessonNav {
   margin: 36px 0;
   padding: 22px 0;
@@ -1553,7 +1564,7 @@ footer a {
 }
 .caseBar {
   padding: 12px 18px;
-  background: #e9efe5;
+  background: #eef3f2;
   border-radius: 8px;
 }
 .caseBar span {
@@ -1588,96 +1599,128 @@ footer a {
     gap: 16px;
     margin-left: 2%;
   }
-  .launches {
-    grid-template-columns: 1fr 1fr;
-  }
-  .hero {
-    gap: 4%;
-  }
-  .intro button {
-    padding: 10px 12px;
-  }
-  .incidentLine b {
-    font-size: 14px;
+  .logLine {
+    font-size: 12px;
+    grid-template-columns: 48px 69px 1fr;
+    padding: 6px 12px;
   }
 }
 @media (max-width: 820px) {
-  .hero,
-  .lessonBody,
-  .faq {
+  .desk,
+  .lessonBody {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 0;
   }
-  .hero {
-    max-width: 610px;
-    margin: auto;
+  .inbox {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 16px;
   }
-  .intro h1 {
-    font-size: clamp(39px, 9vw, 60px);
+  .inbox .deskLabel {
+    padding: 0;
+    height: auto;
+    border: 0;
+    margin-bottom: 8px;
   }
-  .intro p {
-    max-width: 100%;
+  #mobileSample {
+    display: block;
+    font-size: 16px;
+    margin: 0;
+  }
+  .sampleItem {
+    display: none;
+  }
+  .deskTop {
+    align-items: start;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0 0 24px;
+  }
+  .tourLink {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .tourLink button {
+    width: auto;
+    font-size: 14px;
+  }
+  .tourLink small {
+    margin: 0;
+    text-align: left;
+  }
+  .shortGuide,
+  .faq {
+    display: block;
+    margin-top: 26px;
+    padding-top: 16px;
+  }
+  .shortGuide > div:first-child,
+  .faq h2 {
+    width: 100%;
+  }
+  .toolIndex {
+    margin-top: 10px;
   }
   .progress {
     margin: 20px 0 26px;
   }
-  .speaker {
-    margin-top: 16px;
-  }
   .lessonBody {
     gap: 20px;
-  }
-  .faq {
-    gap: 0;
-  }
-  .welcome {
-    padding-top: 8px;
   }
   .lesson h1 {
     margin-bottom: 14px;
   }
-  .previewBody {
-    padding: 10px 6%;
-  }
-  .incidentLine {
-    padding: 11px 0;
-  }
-  .previewTop,
-  .previewBottom {
-    padding: 16px 6%;
-  }
 }
 @media (max-width: 570px) {
-  .launches {
-    grid-template-columns: 1fr;
-    margin: 0;
+  .deskTop p {
+    font-size: 15px;
   }
-  .launches button {
-    display: grid;
-    grid-template-columns: 24px 1fr;
-    gap: 4px 12px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
-  }
-  .launches button span:first-child {
-    display: block;
-    grid-row: span 2;
-    padding-top: 5px;
-  }
-  .launches svg {
-    margin-top: 12px;
-  }
-  .intro .actions {
+  .tourLink {
     gap: 8px;
-    margin: 20px 0 10px;
   }
-  .intro button {
-    font-size: 13px;
-    min-height: 44px;
+  .tourLink small {
+    font-size: 12px;
+  }
+  .deskLabel {
+    padding: 0 15px;
+    height: 42px;
+  }
+  #preview p {
+    padding: 14px 15px;
+    font-size: 16px;
+  }
+  .rawLog {
+    margin: 0 0 10px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+  .logLine {
+    font-size: 11.5px;
+    grid-template-columns: 44px 62px 1fr;
+    padding: 5px 10px;
+  }
+  .deskFoot {
+    padding: 6px 14px 14px;
+  }
+  .deskFoot button {
+    width: 100%;
+  }
+  .toolIndex button {
+    grid-template-columns: 1fr auto;
+    gap: 3px;
+  }
+  .toolIndex span {
+    grid-row: 2;
+  }
+  .toolIndex svg {
+    grid-column: 2;
+    grid-row: 1/3;
   }
   .progress button {
-    font: 12px Arial;
+    font: 13px Arial;
     padding: 10px 0;
     gap: 4px;
     justify-content: center;
@@ -1702,12 +1745,6 @@ footer a {
     font-size: 13px;
     padding: 10px 5px;
   }
-  .previewTop {
-    font-size: 16px;
-  }
-  .previewBottom {
-    font-size: 10px;
-  }
   .bar nav {
     gap: 0;
     margin: 0;
@@ -1728,9 +1765,6 @@ footer a {
   .bar nav button {
     font-size: 11px;
   }
-  .intro .actions button {
-    width: 100%;
-  }
   .lessonNav button {
     font-size: 12px;
   }
@@ -1739,9 +1773,6 @@ footer a {
   }
   .caseBar .actions button {
     font-size: 11px;
-  }
-  .previewBottom {
-    letter-spacing: 0;
   }
 }
 </style><div id="root"></div><script>const data={"suite": [["Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "Database pool exhaustion", ["E4", "E5"]], ["Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected", "Certificate expiry", ["E3"]], ["Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale", "Consumer backlog", ["E2", "E3"]], ["Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested", "Unresolved", []], ["Audio transcoder", "12:07 ERROR OOMKilled\n12:06 INFO Worker started", "Memory exhaustion", ["E1"]], ["Map tiles", "WARN HTTP 429\nERROR Too many requests", "Upstream throttling", ["E1", "E2"]], ["Asset tracker", "INFO Query started\n\nERROR NXDOMAIN on service lookup", "Name resolution failure", ["E3"]], ["Negated timeout", "WARN No pool timeout observed", "Unresolved", []], ["Healthy recovery", "INFO Certificate expired alert resolved", "Unresolved", []], ["Conflicting symptoms", "ERROR ENOTFOUND\nERROR Heap exhausted", "Unresolved", []], ["Misleading identifier", "INFO User 14290 logged in", "Unresolved", []], ["Load test", "INFO Memory pressure test\nWARN Test only, out of memory", "Unresolved", []]], "cases": [["Dispatch API latency", "Dispatch gateway", "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested"], ["Radio link handshake failures", "Radio bridge", "14:10 INFO Edge sync started\n14:13 WARN TLS retries increasing\n14:15 ERROR Certificate has expired on relay-2\n14:16 ERROR Handshake rejected"], ["Delayed location updates", "Fleet telemetry", "18:00 INFO 8 workers online\n18:03 WARN Consumer lag 4200 messages\n18:04 WARN Queue depth 21000\n18:08 ERROR Position data stale"], ["Unclassified packet loss", "Network edge", "11:12 WARN Packet loss observed\n11:13 INFO Diagnostics requested"], ["Dispatch retries and database delays", "Dispatch gateway", "10:02 INFO Dispatch release 5.1 deployed\n10:03 WARN Provider returned HTTP 429\n10:04 ERROR Pool timeout after 5000 ms\n10:05 ERROR Database connection pool exhausted\n10:06 CRITICAL Dispatch requests failing\n10:07 INFO DNS check passed"]], "roles": ["Triage", "Timeline analyst", "Knowledge retrieval", "Hypothesis analyst", "Evidence reviewer", "Response planner", "Report writer"], "books": [["Database pool exhaustion", ["pool exhausted", "too many connections", "pool timeout"], "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity."], ["Certificate expiry", ["certificate expired", "cert has expired", "certificate has expired"], "Check the certificate chain and expiry at each edge. Prepare a reviewed renewal and verify TLS handshakes."], ["Consumer backlog", ["consumer lag", "queue backlog", "queue depth"], "Compare arrival and processing rates. Inspect stalled consumers and dead letters before replay."], ["Memory exhaustion", ["oomkilled", "out of memory", "heap exhausted"], "Inspect container limits and allocation profiles. Compare memory use with the previous release."], ["Upstream throttling", ["429", "rate limit", "too many requests"], "Inspect provider quotas and retry volume. Review backoff and retry budgets."], ["Name resolution failure", ["nxdomain", "enotfound", "dns failure"], "Compare resolver responses and record changes. Verify names from the affected network."]], "sample": {"service": "Dispatch gateway", "logs": "09:12 INFO Gateway release 4.8 rolled out\n09:14 INFO Dispatch request volume stable\n09:16 WARN Database connections 98% in use\n09:17 ERROR Pool timeout after 5000 ms\n09:18 ERROR Connection pool exhausted on dispatch-db\n09:19 CRITICAL Dispatch API unavailable in zone B\n09:21 WARN Failover requested", "trace": [{"role": "Triage", "detail": "P1 assigned"}, {"role": "Timeline analyst", "detail": "7 events ordered"}, {"role": "Knowledge retrieval", "detail": "1 runbook matched"}, {"role": "Hypothesis analyst", "detail": "Database pool exhaustion"}, {"role": "Evidence reviewer", "detail": "2 citations accepted"}, {"role": "Response planner", "detail": "Review steps prepared"}, {"role": "Report writer", "detail": "Report assembled"}], "events": [{"id": "E1", "line": "09:12 INFO Gateway release 4.8 rolled out", "level": "INFO"}, {"id": "E2", "line": "09:14 INFO Dispatch request volume stable", "level": "INFO"}, {"id": "E3", "line": "09:16 WARN Database connections 98% in use", "level": "WARN"}, {"id": "E4", "line": "09:17 ERROR Pool timeout after 5000 ms", "level": "ERROR"}, {"id": "E5", "line": "09:18 ERROR Connection pool exhausted on dispatch-db", "level": "ERROR"}, {"id": "E6", "line": "09:19 CRITICAL Dispatch API unavailable in zone B", "level": "CRITICAL"}, {"id": "E7", "line": "09:21 WARN Failover requested", "level": "WARN"}], "severity": "P1", "candidates": ["Database pool exhaustion"], "hypothesis": "Database pool exhaustion", "refs": ["E4", "E5"], "alternatives": [{"name": "Database pool exhaustion", "hits": ["E4", "E5"], "excluded": [], "check": "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity."}], "valid": true, "action": "Inspect long transactions and pool waiters. Compare connection limits with replica count before adjusting capacity.", "summary": "Dispatch gateway \u00b7 P1 \u00b7 7 observations. Database pool exhaustion is consistent with E4, E5. Confirm causality before intervening."}}
@@ -2039,61 +2070,65 @@ function mount(root             , offline = false) {
       ${points.map(({ x, y, e }) => `<circle cx="${x}" cy="${y}" r="${points.length > 35 ? 2 : 4.5}" stroke="#152e2d" stroke-width="1.6" fill="#ffac74"><title>${h(e.line)}</title></circle>`).join("")}
       ${xs.map(({ x, e }) => `<text text-anchor="middle" x="${x}" y="151">${h(e.id)}</text>`).join("")}</svg></figure>`;
   }
+  let selectedSample = 0;
   function startPage() {
+    const notes = [
+      "Dispatch went down seven minutes after a release. Is there enough evidence to roll it back?",
+      "The radio bridge stopped accepting connections. Look for the first error that explains why.",
+      "Vehicles are still sending updates, but their positions are going stale. Where are the delays?",
+      "A monitor reports lost packets. Can two log lines tell us what caused the loss?",
+      "An upstream service rejected a request just before the database errors began. Which problem has more evidence?",
+    ];
+    const samples = data.cases.map(([name, service, logs], index) => {
+      const result = local(service, logs);
+      const start = logs.slice(0, 5);
+      const colors = ["#92a4a4", "#c38a36", "#d75e38", "#a52f20"];
+      const bars = result.events
+        .map((e, i) => {
+          const level = ["INFO", "WARN", "ERROR", "CRITICAL"].indexOf(e.level);
+          const height = 5 + level * 6;
+          return `<rect x="${i * 8}" y="${25 - height}" width="5" height="${height}" rx="1" fill="${colors[level]}"/>`;
+        })
+        .join("");
+      return {
+        name,
+        service,
+        logs,
+        start,
+        result,
+        html: `<button class="sampleItem" id="sample${index}" aria-pressed="${index === selectedSample}"><span><strong>${h(name)}</strong><small>${start} &nbsp; / &nbsp; ${h(service)}</small></span><svg viewBox="0 0 56 26" width="56" height="26" aria-hidden="true">${bars}</svg></button>`,
+      };
+    });
     frame(
       "Start",
       `<div class="welcome">
-    <div class="hero">
-      <div class="intro">
-        <div class="kicker">Incident investigation</div>
-        <h1>What took the<br> dispatch API <em>offline?</em></h1>
-        <p>Relay reads service logs, finds likely causes and shows the lines behind each finding. Follow a fictional outage from the first alert to a report you can share.</p>
-        <div class="actions">${button("tour", "Start guided demo " + icon("arrow"), "primary")}${button("openCase", "Open workspace")}</div>
-        <small>About 2 minutes · No sign-in or API key</small>
-      </div>
-      <div class="preview">
-        <div class="previewTop"><span>Dispatch gateway</span><span>Sample log</span></div>
-        <div class="previewBody">
-          <div class="incidentLine"><span>09:12</span><b>Version 4.8 deployed</b></div>
-          <div class="incidentLine"><span>09:16</span><b>Database connections at 98%</b></div>
-          <div class="incidentLine hot"><span>09:17</span><b>Request timed out</b></div>
-          <div class="incidentLine hot"><span>09:18</span><b>Connection pool exhausted</b></div>
-          <div class="incidentLine alert"><span>09:19</span><b>Dispatch API unavailable</b></div>
+      <div class="deskTop"><div><h1>Incident desk</h1><p>Pick a sample or start a new investigation. Relay checks the logs and shows which events support a possible cause.</p></div>
+      <div class="tourLink">${button("tour", "Start guided demo " + icon("arrow"), "primary")}<small>2 minutes · No account needed</small></div></div>
+      <div class="desk">
+        <div class="inbox"><div class="deskLabel">Sample incidents <span>${samples.length}</span></div>
+          <select id="mobileSample" aria-label="Choose a sample incident">${samples.map((s, i) => `<option value="${i}" ${i === selectedSample ? "selected" : ""}>${h(s.name)}</option>`).join("")}</select>
+          ${samples.map((s) => s.html).join("")}
         </div>
-        <div class="previewBottom"><span>7 minutes after release</span><span>Priority 1</span></div>
+        <div class="logPane"><div id="preview" aria-live="polite"></div>
+        <div class="deskFoot"><small>Fictional logs · Rule-based demo</small>${button("openCase", "Investigate sample " + icon("arrow"), "primary")}</div></div>
       </div>
-    </div>
-    <div class="startLinks"><h2>Explore the workspace</h2>
-    <div class="launches">
-    ${[
-      [
-        "openEvidence",
-        "Review the evidence",
-        "See the exact log lines behind the diagnosis. Compare what else could explain the outage.",
-      ],
-      [
-        "openDocs",
-        "Ask a question",
-        "Load a sample response guide and find out when to call the database engineer.",
-      ],
-      [
-        "openLab",
-        "Test the finding",
-        "Remove a clue, compare answers or see which actions need human approval in Run lab.",
-      ],
-      [
-        "openBench",
-        "Check reliability",
-        "Run 12 fictional incidents and see when Relay should leave a case unresolved.",
-      ],
-    ]
-      .map(
-        ([id, name, copy], i) =>
-          `<button id="${id}"><span>0${i + 1} ${icon("arrow")}</span><strong>${name}</strong><span>${copy}</span></button>`,
-      )
-      .join("")}
-    </div></div>
-    <div class="faq"><h2>Before you start</h2>
+      <div class="shortGuide"><div><h2>Case tools</h2><p>Current case &nbsp;·&nbsp; ${h(title)}</p></div>
+      <div class="toolIndex">${[
+        ["openEvidence", "Evidence", "Find the lines behind a diagnosis."],
+        ["openDocs", "Documents", "Ask a question about a response guide."],
+        ["openLab", "Run lab", "Remove evidence or test a handoff approval."],
+        [
+          "openBench",
+          "Benchmarks",
+          "Check the demo rules against 12 known cases.",
+        ],
+      ]
+        .map(
+          ([id, name, description]) =>
+            `<button id="${id}"><strong>${name}</strong><span>${description}</span>${icon("arrow")}</button>`,
+        )
+        .join("")}</div></div>
+    <div class="faq"><h2>Common questions</h2>
     <div><details><summary>How does the free demo work?</summary><p>Seven stages sort the logs, match known symptoms, check the evidence and prepare a report. The demo uses fixed rules and keyword search. Live mode adds a language model and semantic search. It requires an operator token and may use paid credits.</p></details>
     <details><summary>Can I try my own logs?</summary><p>Choose New investigation. Pick a sample or enter a service name and paste one event per line. Use fictional or redacted data. Demo runs can be saved in your browser. Live runs send data to external providers and store the investigation in Supabase.</p></details>
     <details><summary>Does Relay fix the outage?</summary><p>Relay suggests what to check next. It cannot restart a service or change a database. The approval exercise in Run lab only controls a local handoff download.</p></details></div></div>
@@ -2101,7 +2136,33 @@ function mount(root             , offline = false) {
     </div>`,
     );
     on("tour", () => walkthrough());
-    on("openCase", home);
+    function preview(index        ) {
+      selectedSample = index;
+      find                   ("mobileSample").value = String(index);
+      samples.forEach((_, i) =>
+        find("sample" + i).setAttribute("aria-pressed", String(i === index)),
+      );
+      const { result, service } = samples[index];
+      const rows = result.events
+        .map((e) => {
+          const [time, level, ...line] = e.line.split(" ");
+          return `<div class="logLine"><time>${h(time)}</time><span class="level${h(level)}">${h(level)}</span><span>${h(line.join(" "))}</span></div>`;
+        })
+        .join("");
+      find("preview").innerHTML =
+        `<div class="deskLabel">${h(service)}<span>${result.events.length} events</span></div>
+        <p>${notes[index]}</p><div class="rawLog">${rows}</div>`;
+    }
+    samples.forEach((_, i) => on("sample" + i, () => preview(i)));
+    find                   ("mobileSample").onchange = () =>
+      preview(Number(find                   ("mobileSample").value));
+    preview(selectedSample);
+    on("openCase", () => {
+      const { service, logs } = samples[selectedSample];
+      token = "";
+      run(service, logs);
+    });
+
     on("openBench", benchmark);
     on("openLab", lab);
     on("openEvidence", () => {
@@ -2121,11 +2182,11 @@ function mount(root             , offline = false) {
     let page = initial;
     const sample = data.sample;
     const selected = new Set(sample.events.map((e) => e.id));
-    const sections = ["The alert", "The clues", "The test", "The report"];
+    const sections = ["Alert", "Evidence", "Test", "Report"];
     const steps = [
       [
         "Did the new release cause the outage?",
-        "A dispatch service sends jobs to field teams. At 09:19 it stops responding. You’re on call. A software release happened seven minutes earlier, so rolling it back sounds tempting.",
+        "A dispatch service sends jobs to field teams. At 09:19 it stops responding. A release went out at 09:12. Before rolling it back, check what happened in those seven minutes.",
         "Find the clues",
       ],
       [
@@ -2140,7 +2201,7 @@ function mount(root             , offline = false) {
       ],
       [
         "What should the next engineer know?",
-        "A useful handoff describes the impact, identifies supporting evidence and names the next check. It also says what we still don’t know.",
+        "The logs show that the connection pool filled up. They don’t tell us why. Share the report or open the case to check the timeline and compare other explanations.",
         "Open this case",
       ],
     ];
@@ -2176,16 +2237,9 @@ function mount(root             , offline = false) {
       frame(
         "Guide",
         `<div class="lesson"><div class="row"><div class="kicker">Guided demo · ${page + 1} of 4</div>${button("leave", "Exit demo", "thin")}</div>
-      <div class="progress">${sections.map((name, i) => `<button id="part${i}" aria-current="${page === i ? "step" : "false"}">0${i + 1} <span>${name}</span></button>`).join("")}</div>
+      <div class="progress">${sections.map((name, i) => `<button id="part${i}" aria-current="${page === i ? "step" : "false"}">${i + 1}. <span>${name}</span></button>`).join("")}</div>
       <div class="lessonBody"><div><h1 tabindex="-1">${heading}</h1><p>${intro}</p>
-      ${page === 3 && selected.size < 7 ? "<p class=hint>The report restores all seven events so you can share the original finding.</p>" : ""}<details class="speaker"><summary>What to say in a demo</summary><p>${
-        [
-          "I’m investigating a dispatch outage. A release happened just before it, so I’ll check whether the logs support a rollback.",
-          "Relay links each claim to an event ID. These two lines point to database connections running out, but the trigger is still unknown.",
-          "I’ll remove the supporting lines. Relay still detects a critical outage, but it now leaves the diagnosis open.",
-          "I can share a report with the supporting logs. In Run lab I can also test a proposed action, like restarting the service, and show why it’s blocked.",
-        ][page]
-      }</p></details></div>
+      ${page === 3 && selected.size < 7 ? "<p class=hint>The report restores all seven events so you can share the original finding.</p>" : ""}</div>
       <div class="lessonCard">${body}</div></div>
       <div class="row lessonNav">${button("previous", page ? "← Back" : "← Overview")}${button("advance", next + " " + icon("arrow"), "primary")}</div>
       </div>`,
@@ -2617,22 +2671,22 @@ function mount(root             , offline = false) {
       <p class="hint">Run lab lets you test this investigation without changing the original case. Choose a task below. Export review saves your decision log as JSON.</p>
       <div class="shortcuts">${["Inspect timing", "Review an action", "Remove evidence", "Compare prompts"].map((name, i) => button("shortcut" + i, name)).join("")}</div>
       <div class="labGrid">
-      <article class="labBox"><label>01 / Stage timing</label><div class="row"><h3>Where did the time go?</h3><small id="duration"></small></div>
+      <article class="labBox"><label>Stage timing</label><div class="row"><h3>Where did the time go?</h3><small id="duration"></small></div>
       <p>Each bar shows how long a stage took in milliseconds. Select a row to read its result. The total excludes startup and network time between your device and Relay.</p><div id="bars"></div><div id="stageNote" aria-live="polite"></div>
       <div id="cost"></div></article>
-      <article class="labBox gate"><label>02 / Decision policy</label><h3>Review a handoff</h3>
-      <p>Try Restart service, then Check policy. Relay blocks changes to infrastructure. Switch to Prepare team handoff to review a supported finding and approve or reject its export.</p>
+      <article class="labBox gate"><label>Decision policy</label><h3>Review a handoff</h3>
+      <p>Choose an action to see whether the policy allows it. You can approve a report for download. Service restarts are always blocked.</p>
       <select id="operation" aria-label="Proposed action"><option value="handoff">Prepare team handoff</option><option value="read">Inspect cited logs</option><option value="change">Restart service</option></select>
       ${button("evaluate", "Check policy", "primary")}<div id="gateVerdict" aria-live="polite"></div>
       <small>Local review exercise · No external actions</small>
       <details open><summary>Decision log</summary><div id="auditTrail"></div></details></article></div>
       <div class="labGrid">
-      <article class="labBox"><label>03 / Evidence replay</label><h3>What if a log line is missing?</h3>
+      <article class="labBox"><label>Evidence replay</label><h3>What if a log line is missing?</h3>
       <p>Remove the cited lines to see if the diagnosis still holds. Only this panel changes. Restore all to return to the original evidence.</p>
       <div class="actions">${button("drop", "Remove citations", "thin")}${button("resetLab", "Restore all", "thin")}</div>
       <div id="lines">${r.events.map((e, i) => `<label><input type="checkbox" checked value="${i}"><code>${h(e.id)}</code><span>${h(e.line)}</span></label>`).join("")}</div>
       <div id="replayResult" aria-live="polite"></div></article>
-      <article class="labBox"><label>04 / Prompt comparison</label><h3>Ask the same case two ways</h3>
+      <article class="labBox"><label>Prompt comparison</label><h3>Ask the same case two ways</h3>
       <p>Compare the answers and their sources. Edit either question and try again.</p><p>${r.live ? "Uses two live questions and provider quota. Only the original logs are included." : "Uses local keyword rules and the original case. No model calls."}</p>
       ${r.live && !token ? '<input id="labToken" type="password" aria-label="Operator token" placeholder="Operator token">' : ""}
       ${["Why this diagnosis?", "Compare competing causes"].map((q, i) => `<label class="prompt">${i ? "B" : "A"}<input id="prompt${i}" maxlength="500" value="${q}"></label>`).join("")}

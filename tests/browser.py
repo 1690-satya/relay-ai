@@ -9,9 +9,16 @@ with sync_playwright() as p:
         page.set_default_timeout(5000)
         page.on("pageerror", lambda e: print(e))
         page.goto(os.getenv("RELAY_URL", Path("Relay.html").resolve().as_uri()))
+        if width < 800:
+            page.select_option("#mobileSample","1")
+        else:
+            page.click("#sample1")
+        assert "Radio bridge" in page.inner_text("#preview")
+        page.click("#openCase")
+        page.wait_for_selector("h2:text('Certificate expiry')")
+        page.click("#Start")
         page.click("#tour")
-        page.click(".speaker summary")
-        assert "rollback" in page.inner_text(".speaker")
+        assert "Did the new release" in page.inner_text(".lesson h1")
         page.click("#advance")
         if os.getenv("RELAY_URL"):
             page.go_back()

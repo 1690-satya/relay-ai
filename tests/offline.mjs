@@ -28,7 +28,7 @@ const context = {
 };
 vm.runInNewContext(script, context);
 assert.match(root.innerHTML, /Start guided demo/);
-elements["#openCase"].onclick();
+elements["#Investigation"].onclick();
 assert.match(root.innerHTML, /Database pool exhaustion/);
 elements["#report"].onclick();
 assert.match(await (await fetch(download)).text(), /\* E4/);
