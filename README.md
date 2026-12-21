@@ -4,7 +4,7 @@ At 09:12, a new version of the dispatch gateway goes out. Seven minutes later, t
 
 That’s the first case you’ll see in [Relay](https://relay-ai-threadripper.vercel.app/). I built it so I could trace a suggested cause back to the exact log lines that support it.
 
-[Try the guided demo](https://relay-ai-threadripper.vercel.app/?demo=1) and click **Remove E4 + E5**. Those two lines mention a pool timeout and an exhausted pool. Without them, the outage is still critical, but Relay changes its diagnosis to *Unresolved*. Even with both lines present, we still don’t know whether the release caused the pool to fill up.
+[Try the guided demo](https://relay-ai-threadripper.vercel.app/?demo=1) and choose **Find the clues**, then **Test the finding**. Click **Remove E4 + E5**. Those two lines mention a pool timeout and an exhausted pool. Without them, the outage is still critical, but Relay changes its diagnosis to *Unresolved*. Even with both lines present, we still don’t know whether the release caused the pool to fill up.
 
 ## What happens when two things go wrong?
 
@@ -12,7 +12,7 @@ In the [second case](https://relay-ai-threadripper.vercel.app/?mixed=1), an upst
 
 I chose to show the matching lines and their counts. I don’t have enough labeled incidents to turn those counts into meaningful probabilities.
 
-You can also open **Documents**, load the sample runbook and ask *“When do we notify the database engineer?”* Expand the citation to read the passage Relay used.
+From the overview choose **Ask a question**, then **Load sample guide & prepare a question**. Press Send to ask *“When do we notify the database engineer?”* Expand the citation to read the passage Relay used.
 
 The public examples run on rules and keyword search, so you can try them without an account or API key. Live mode uses Groq or OpenAI and requires an operator token. All the incidents here are fictional.
 

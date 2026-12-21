@@ -235,8 +235,24 @@ export function mount(root: HTMLElement, offline = false) {
     '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' +
     icons[key] +
     '"/></svg>';
-  function frame(tab: string, body: string) {
-    root.innerHTML = `<header><div class="bar"><strong><svg aria-hidden="true" width="35" height="34" viewBox="0 0 35 34"><path fill="#e3522d" d="M0 27 10 7h6L6 27zm10 0L20 7h6L16 27zm10 0L30 7h5L25 27z"/></svg>Relay</strong><nav>${["Investigation", "Run lab", "History", "Benchmarks"].map((t) => button(t === "Run lab" ? "lab" : t, t, tab === t ? "sel" : "")).join("")}</nav><span class="mode">${offline ? "Offline demo" : r.live ? "Live AI" : "Demo mode"}</span>${button("new", icon("plus") + "New investigation", "primary")}</div></header><main>${body}</main>`;
+  let ready = false;
+  let navigating = false;
+  function frame(tab: string, body: string, route = tab) {
+    if (typeof window !== "undefined" && !offline) {
+      const key = route.toLowerCase().replace(" ", "-");
+      if (ready && !navigating && window.location.hash !== "#" + key)
+        window.history.pushState(
+          null,
+          "",
+          window.location.pathname + "#" + key,
+        );
+      document.title =
+        (tab === "Start" ? "Incident investigation" : tab) + " · Relay";
+    }
+    root.innerHTML = `<header><div class="bar"><button id="brand" aria-label="Relay home"><strong><svg aria-hidden="true" width="35" height="34" viewBox="0 0 35 34"><path fill="#e3522d" d="M0 27 10 7h6L6 27zm10 0L20 7h6L16 27zm10 0L30 7h5L25 27z"/></svg>Relay</strong></button><nav>${["Start", "Investigation", "Run lab", "History", "Benchmarks"].map((t) => button(t === "Run lab" ? "lab" : t, t === "Start" ? "Overview" : t === "Investigation" ? "Case" : t, tab === t ? "sel" : "")).join("")}</nav><span class="mode">${offline ? "Offline demo" : r.live && !["Guide", "Start"].includes(tab) ? "Live AI" : "Demo mode"}</span>${button("new", icon("plus") + "New investigation", "primary")}</div></header><main>${body}</main>`;
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+    on("brand", startPage);
+    on("Start", startPage);
     on("new", () => form(false));
     on("Investigation", home);
     on("History", historyPage);
@@ -277,119 +293,208 @@ export function mount(root: HTMLElement, offline = false) {
       ${points.map(({ x, y, e }) => `<circle cx="${x}" cy="${y}" r="${points.length > 35 ? 2 : 4.5}" stroke="#152e2d" stroke-width="1.6" fill="#ffac74"><title>${h(e.line)}</title></circle>`).join("")}
       ${xs.map(({ x, e }) => `<text text-anchor="middle" x="${x}" y="151">${h(e.id)}</text>`).join("")}</svg></figure>`;
   }
-  function walkthrough() {
-    const sample = data.sample;
-    const excluded = new Set<string>();
-    let stage = 4;
-    const logs = sample.events
-      .map(
-        (e) =>
-          `<label class="pick"><input type="checkbox" id="pick${e.id}" checked><code>${e.id}</code><span>${h(e.line)}</span></label>`,
-      )
-      .join("");
+  function startPage() {
     frame(
-      "Investigation",
-      `<div class="top"><div><label>Interactive demo &nbsp; / &nbsp; Browser rules · No API calls</label><h1>What took dispatch offline?</h1></div>${button("leave", "Exit demo")}</div>
-    <div class="experiment"><div class="scenario"><div class="row"><h3>Dispatch gateway</h3><strong id="total"></strong></div>
-    <p>A release went out at 09:12. Seven minutes later, dispatch stopped responding. Was the release responsible?</p>
-    <div class="choices">${logs}</div>
-    <div class="actions">${button("omit", "Remove E4 + E5", "primary")}${button("reset", "Restore all")}</div>
-    </div><div class="inspector"><div id="verdict" aria-live="polite"></div>
-    <div class="explore"><div class="row"><h3>Inside the investigation</h3><small id="stepcount"></small></div>
-    <div class="nodes">${data.roles.map((role, i) => '<button id="node' + i + '" aria-label="' + role + '" title="' + role + '">0' + (i + 1) + "</button>").join("")}</div>
-    <div id="explain" aria-live="polite"></div>
-    <div class="row">${button("prev", "← Previous", "thin")}${button("forward", "Next agent →", "thin")}</div></div></div></div>
-    <div class="takeaway"><strong>Try this</strong> Keep E6 selected and remove E4 and E5. The outage is still critical. Does the diagnosis hold?</div>`,
+      "Start",
+      `<div class="welcome">
+    <div class="hero">
+      <div class="intro">
+        <div class="kicker">Incident investigation</div>
+        <h1>What took the<br> dispatch API <em>offline?</em></h1>
+        <p>Relay reads service logs, finds likely causes and shows the lines behind each finding. Follow a fictional outage from the first alert to a report you can share.</p>
+        <div class="actions">${button("tour", "Start guided demo " + icon("arrow"), "primary")}${button("openCase", "Open workspace")}</div>
+        <small>About 2 minutes · No sign-in or API key</small>
+      </div>
+      <div class="preview">
+        <div class="previewTop"><span>Dispatch gateway</span><span>Sample log</span></div>
+        <div class="previewBody">
+          <div class="incidentLine"><span>09:12</span><b>Version 4.8 deployed</b></div>
+          <div class="incidentLine"><span>09:16</span><b>Database connections at 98%</b></div>
+          <div class="incidentLine hot"><span>09:17</span><b>Request timed out</b></div>
+          <div class="incidentLine hot"><span>09:18</span><b>Connection pool exhausted</b></div>
+          <div class="incidentLine alert"><span>09:19</span><b>Dispatch API unavailable</b></div>
+        </div>
+        <div class="previewBottom"><span>7 minutes after release</span><span>Priority 1</span></div>
+      </div>
+    </div>
+    <div class="startLinks"><h2>Explore the workspace</h2>
+    <div class="launches">
+    ${[
+      [
+        "openEvidence",
+        "Review the evidence",
+        "See the exact log lines behind the diagnosis. Compare what else could explain the outage.",
+      ],
+      [
+        "openDocs",
+        "Ask a question",
+        "Load a sample response guide and find out when to call the database engineer.",
+      ],
+      [
+        "openLab",
+        "Test the finding",
+        "Remove a clue, compare answers or see which actions need human approval in Run lab.",
+      ],
+      [
+        "openBench",
+        "Check reliability",
+        "Run 12 fictional incidents and see when Relay should leave a case unresolved.",
+      ],
+    ]
+      .map(
+        ([id, name, copy], i) =>
+          `<button id="${id}"><span>0${i + 1} ${icon("arrow")}</span><strong>${name}</strong><span>${copy}</span></button>`,
+      )
+      .join("")}
+    </div></div>
+    <div class="faq"><h2>Before you start</h2>
+    <div><details><summary>How does the free demo work?</summary><p>Seven stages sort the logs, match known symptoms, check the evidence and prepare a report. The demo uses fixed rules and keyword search. Live mode adds a language model and semantic search. It requires an operator token and may use paid credits.</p></details>
+    <details><summary>Can I try my own logs?</summary><p>Choose New investigation. Pick a sample or enter a service name and paste one event per line. Use fictional or redacted data. Demo runs can be saved in your browser. Live runs send data to external providers and store the investigation in Supabase.</p></details>
+    <details><summary>Does Relay fix the outage?</summary><p>Relay suggests what to check next. It cannot restart a service or change a database. The approval exercise in Run lab only controls a local handoff download.</p></details></div></div>
+    <footer><span>Relay · Incident investigation</span><a href="https://github.com/1690-satya/relay-ai" target="_blank" rel="noopener">View source on GitHub ↗</a></footer>
+    </div>`,
     );
-    function refresh() {
-      const active = sample.events.filter((e) => !excluded.has(e.id));
-      const current = local(
-        sample.service,
-        sample.events.map((e) => (excluded.has(e.id) ? "" : e.line)).join("\n"),
-      );
-      for (const e of sample.events) {
-        const box = find<HTMLInputElement>("pick" + e.id);
-        box.checked = !excluded.has(e.id);
-        box.disabled = box.checked && active.length === 1;
-      }
-      find("total").textContent = active.length + " / 7 events";
-      find<HTMLButtonElement>("omit").disabled =
-        !active.some((e) => !sample.refs.includes(e.id)) ||
-        sample.refs.every((id) => excluded.has(id));
-      find<HTMLButtonElement>("reset").disabled = !excluded.size;
-      find("verdict").innerHTML =
-        `<label>${current.severity} · ${current.refs.length} cited events</label><h2>${h(current.hypothesis)}</h2>
-      <p>${current.valid ? "The selected logs support a pool issue. They don’t establish that the release caused it." : active.some((e) => e.id === "E6") ? "The outage is visible, but the remaining logs don’t identify a cause." : "No selected log directly matches a runbook."}</p>`;
-      data.roles.forEach((role, i) =>
-        find("node" + i).setAttribute("aria-pressed", String(stage === i)),
-      );
-      find("stepcount").textContent = stage + 1 + " of 7";
-      const details = [
-        "The highest selected log level determines priority. Critical maps to P1, error to P2, warning to P3 and info to P4.",
-        "Events are ordered by timestamp. A release preceding an outage establishes sequence, not causality.",
-        "The demo matches symptom phrases against six runbooks. Live mode also searches Supabase by vector similarity.",
-        "The demo ranks candidates by matching event count. In live mode the model can inspect events and refine its search before submitting a hypothesis.",
-        "Each citation must refer to a real event and match the proposed failure mode. The demo rejects common negations and tied leading candidates.",
-        current.action,
-        current.summary,
-      ];
-      find("explain").innerHTML =
-        `<strong>${data.roles[stage]}</strong><p>${h(details[stage])}</p><div class="output">${h(current.trace[stage].detail)}</div>`;
-      find<HTMLButtonElement>("prev").disabled = stage === 0;
-      find("forward").textContent =
-        stage === 6 ? "Open report →" : "Next agent →";
-    }
-    sample.events.forEach((e) =>
-      on("pick" + e.id, () => {
-        if (excluded.has(e.id)) excluded.delete(e.id);
-        else excluded.add(e.id);
-        refresh();
-      }),
-    );
-    data.roles.forEach((role, i) =>
-      on("node" + i, () => {
-        stage = i;
-        refresh();
-      }),
-    );
-    on("omit", () => {
-      sample.refs.forEach((id) => excluded.add(id));
-      stage = 4;
-      refresh();
-    });
-    on("reset", () => {
-      excluded.clear();
-      refresh();
-    });
-    on("prev", () => {
-      stage--;
-      refresh();
-    });
-    on("forward", () => {
-      if (stage === 6) {
-        r = {
-          ...local(
-            sample.service,
-            sample.events
-              .map((e) => (excluded.has(e.id) ? "" : e.line))
-              .join("\n"),
-          ),
-          date: new Date().toISOString(),
-        };
-        title = "Dispatch API latency";
-        home();
-        window.scrollTo(0, 0);
-        return;
-      }
-      stage++;
-      refresh();
-    });
-    on("leave", () => {
+    on("tour", () => walkthrough());
+    on("openCase", home);
+    on("openBench", benchmark);
+    on("openLab", lab);
+    on("openEvidence", () => {
       home();
-      window.scrollTo(0, 0);
+      find("tabEvidence").click();
+      if (r.refs.length) find("filter").click();
+      find("tabEvidence").scrollIntoView({ block: "start" });
     });
-    refresh();
-    window.scrollTo(0, 0);
+    on("openDocs", () => {
+      home();
+      find("tabDocuments").click();
+      find("tabDocuments").scrollIntoView({ block: "start" });
+    });
+  }
+
+  function walkthrough(initial = 0) {
+    let page = initial;
+    const sample = data.sample;
+    const selected = new Set(sample.events.map((e) => e.id));
+    const sections = ["The alert", "The clues", "The test", "The report"];
+    const steps = [
+      [
+        "Did the new release cause the outage?",
+        "A dispatch service sends jobs to field teams. At 09:19 it stops responding. You’re on call. A software release happened seven minutes earlier, so rolling it back sounds tempting.",
+        "Find the clues",
+      ],
+      [
+        "What do the logs actually show?",
+        "A connection pool lets requests share a limited number of database connections. When all are busy, new requests have to wait. Two log entries tell us that happened here.",
+        "Test the finding",
+      ],
+      [
+        "What if those clues were missing?",
+        "Remove E4 and E5. Watch the diagnosis change while the outage remains critical. Restore the lines to see why the evidence matters.",
+        "Read the report",
+      ],
+      [
+        "What should the next engineer know?",
+        "A useful handoff describes the impact, identifies supporting evidence and names the next check. It also says what we still don’t know.",
+        "Open this case",
+      ],
+    ];
+    function draw() {
+      const [heading, intro, next] = steps[page];
+      const result = local(
+        sample.service,
+        sample.events.map((e) => (selected.has(e.id) ? e.line : "")).join("\n"),
+      );
+      const both = sample.refs.every((id) => !selected.has(id));
+      const lines = (ids: string[]) =>
+        sample.events
+          .filter((e) => ids.includes(e.id))
+          .map(
+            (e) =>
+              `<div class="lessonLine"><code>${e.id}</code><span>${h(e.line)}</span></div>`,
+          )
+          .join("");
+      const body = [
+        `<h3>Two events, seven minutes apart</h3>${lines(["E1", "E6"])}<p>These lines establish the order of events. We need to look between them to understand what failed.</p>`,
+        `<h3>Two clues about the database</h3>${lines(["E4", "E5"])}<p><b>E4</b> shows a request waited five seconds. <b>E5</b> says the service ran out of available connections. Neither line tells us why the pool filled up.</p>`,
+        `<h3>Include these observations</h3><div class="choices">${sample.events
+          .filter((e) => sample.refs.includes(e.id))
+          .map(
+            (e) =>
+              `<label class="pick"><input id="pick${e.id}" type="checkbox" ${selected.has(e.id) ? "checked" : ""}><code>${e.id}</code><span>${h(e.line)}</span></label>`,
+          )
+          .join(
+            "",
+          )}</div><div class="actions">${button("omit", "Remove E4 + E5", both ? "" : "primary")}${button("reset", "Restore all", both ? "primary" : "")}</div><div id="verdict" role="status"><label>P1 · Critical outage</label><h2>${h(result.hypothesis)}</h2><p>${result.valid ? "Evidence from " + result.refs.join(" and ") + " supports a pool problem." : "E6 still shows the API is down. Without the two database errors, Relay can’t identify a cause."}</p></div>`,
+        `<label>Dispatch gateway · Original seven events</label><h2>${h(sample.hypothesis)}</h2><p><b>Impact</b> · Dispatch was unavailable in zone B.</p><p><b>Evidence</b> · E4 and E5 show a timeout and an exhausted database pool. The release is still an unconfirmed cause.</p><p><b>Next check</b> · Look for long-running transactions that may be holding connections open.</p>${button("tourReport", icon("download") + "Download incident report")}`,
+      ][page];
+      frame(
+        "Guide",
+        `<div class="lesson"><div class="row"><div class="kicker">Guided demo · ${page + 1} of 4</div>${button("leave", "Exit demo", "thin")}</div>
+      <div class="progress">${sections.map((name, i) => `<button id="part${i}" aria-current="${page === i ? "step" : "false"}">0${i + 1} <span>${name}</span></button>`).join("")}</div>
+      <div class="lessonBody"><div><h1 tabindex="-1">${heading}</h1><p>${intro}</p>
+      ${page === 3 && selected.size < 7 ? "<p class=hint>The report restores all seven events so you can share the original finding.</p>" : ""}<details class="speaker"><summary>What to say in a demo</summary><p>${
+        [
+          "I’m investigating a dispatch outage. A release happened just before it, so I’ll check whether the logs support a rollback.",
+          "Relay links each claim to an event ID. These two lines point to database connections running out, but the trigger is still unknown.",
+          "I’ll remove the supporting lines. Relay still detects a critical outage, but it now leaves the diagnosis open.",
+          "I can share a report with the supporting logs. In Run lab I can also test a proposed action, like restarting the service, and show why it’s blocked.",
+        ][page]
+      }</p></details></div>
+      <div class="lessonCard">${body}</div></div>
+      <div class="row lessonNav">${button("previous", page ? "← Back" : "← Overview")}${button("advance", next + " " + icon("arrow"), "primary")}</div>
+      </div>`,
+        "guide-" + (page + 1),
+      );
+      on("leave", startPage);
+      const go = (n: number) => {
+        page = n;
+        draw();
+        root
+          .querySelector<HTMLElement>(".lesson h1")
+          ?.focus({ preventScroll: true });
+      };
+      sections.forEach((_, i) => on("part" + i, () => go(i)));
+      on("previous", () => (page ? go(page - 1) : startPage()));
+      const openSample = () => {
+        r = sample;
+        title = "Dispatch API latency";
+        token = "";
+        home();
+      };
+      on("advance", () => (page < 3 ? go(page + 1) : openSample()));
+      if (page === 2) {
+        const update = () => {
+          const y = window.scrollY;
+          draw();
+          window.scrollTo(0, y);
+          find("verdict").scrollIntoView({ block: "nearest" });
+        };
+        sample.refs.forEach((id) =>
+          on("pick" + id, () => {
+            if (selected.has(id)) selected.delete(id);
+            else selected.add(id);
+            update();
+          }),
+        );
+        on("omit", () => {
+          sample.refs.forEach((id) => selected.delete(id));
+          update();
+        });
+        on("reset", () => {
+          sample.refs.forEach((id) => selected.add(id));
+          update();
+        });
+        find<HTMLButtonElement>("omit").disabled = both;
+        find<HTMLButtonElement>("reset").disabled =
+          selected.size === sample.events.length;
+      }
+      if (page === 3)
+        on("tourReport", () => {
+          openSample();
+          find("report").click();
+        });
+    }
+    draw();
   }
   let docs: Passage[] = [],
     turns: Turn[] = [],
@@ -763,30 +868,39 @@ export function mount(root: HTMLElement, offline = false) {
       `<div class="lab">
       <div class="top"><div><label>Run lab / ${h(r.service)}</label><h1>${h(title)}</h1></div>
       <div class="actions">${button("returnCase", "Back to case")}${button("audit", "Export review", "primary")}</div></div>
+      <p class="hint">Run lab lets you test this investigation without changing the original case. Choose a task below. Export review saves your decision log as JSON.</p>
+      <div class="shortcuts">${["Inspect timing", "Review an action", "Remove evidence", "Compare prompts"].map((name, i) => button("shortcut" + i, name)).join("")}</div>
       <div class="labGrid">
-      <article class="labBox"><div class="row"><h3>Execution waterfall</h3><small id="duration"></small></div>
-      <div id="bars"></div><div id="stageNote" aria-live="polite"></div>
+      <article class="labBox"><label>01 / Stage timing</label><div class="row"><h3>Where did the time go?</h3><small id="duration"></small></div>
+      <p>Each bar shows how long a stage took in milliseconds. Select a row to read its result. The total excludes startup and network time between your device and Relay.</p><div id="bars"></div><div id="stageNote" aria-live="polite"></div>
       <div id="cost"></div></article>
-      <article class="labBox gate"><label>01 / Decision policy</label><h3>Review a handoff</h3>
-      <p>Only supported findings can enter a handoff. A reviewer must approve the draft before export. Infrastructure changes are blocked.</p>
+      <article class="labBox gate"><label>02 / Decision policy</label><h3>Review a handoff</h3>
+      <p>Try Restart service, then Check policy. Relay blocks changes to infrastructure. Switch to Prepare team handoff to review a supported finding and approve or reject its export.</p>
       <select id="operation" aria-label="Proposed action"><option value="handoff">Prepare team handoff</option><option value="read">Inspect cited logs</option><option value="change">Restart service</option></select>
       ${button("evaluate", "Check policy", "primary")}<div id="gateVerdict" aria-live="polite"></div>
       <small>Local review exercise · No external actions</small>
       <details open><summary>Decision log</summary><div id="auditTrail"></div></details></article></div>
       <div class="labGrid">
-      <article class="labBox"><label>02 / Evidence replay</label><h3>What if a log line is missing?</h3>
-      <p>Uncheck observations to rerun the local rules. The original investigation stays intact.</p>
+      <article class="labBox"><label>03 / Evidence replay</label><h3>What if a log line is missing?</h3>
+      <p>Remove the cited lines to see if the diagnosis still holds. Only this panel changes. Restore all to return to the original evidence.</p>
       <div class="actions">${button("drop", "Remove citations", "thin")}${button("resetLab", "Restore all", "thin")}</div>
       <div id="lines">${r.events.map((e, i) => `<label><input type="checkbox" checked value="${i}"><code>${h(e.id)}</code><span>${h(e.line)}</span></label>`).join("")}</div>
       <div id="replayResult" aria-live="polite"></div></article>
-      <article class="labBox"><label>03 / Prompt comparison</label><h3>Ask the same case two ways</h3>
-      <p>${r.live ? "Uses two live questions and provider quota. Only the original logs are included." : "Uses local keyword rules and the original case. No model calls."}</p>
+      <article class="labBox"><label>04 / Prompt comparison</label><h3>Ask the same case two ways</h3>
+      <p>Compare the answers and their sources. Edit either question and try again.</p><p>${r.live ? "Uses two live questions and provider quota. Only the original logs are included." : "Uses local keyword rules and the original case. No model calls."}</p>
       ${r.live && !token ? '<input id="labToken" type="password" aria-label="Operator token" placeholder="Operator token">' : ""}
       ${["Why this diagnosis?", "Compare competing causes"].map((q, i) => `<label class="prompt">${i ? "B" : "A"}<input id="prompt${i}" maxlength="500" value="${q}"></label>`).join("")}
       ${button("comparePrompts", "Compare answers", "primary")}<div id="answers" aria-live="polite"></div></article></div></div>`,
     );
     window.scrollTo(0, 0);
     on("returnCase", home);
+    root.querySelectorAll<HTMLElement>(".labBox").forEach((box, i) =>
+      on("shortcut" + i, () => {
+        box.tabIndex = -1;
+        box.focus({ preventScroll: true });
+        box.scrollIntoView({ block: "start" });
+      }),
+    );
     function download(name: string, body: object) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
@@ -1036,17 +1150,18 @@ export function mount(root: HTMLElement, offline = false) {
       "Investigation",
       `<div class="top"><div><label><b class="priority ${h(r.severity)}">${h(r.severity)}</b> ${r.date ? new Date(r.date).toLocaleString() : "Sample incident"} <u>/</u> ${h(r.service)}</label><h1>${h(title)}</h1></div>
     <div class="actions">${button("guide", '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1v14l11-7z"/></svg>Guided demo', "demoLaunch")}${button("rerun", icon("repeat") + "Rerun")}${button("report", icon("download") + "Download report")}</div></div>
-    <div class="overview"><div class="finding"><label>Working hypothesis</label><h2>${h(r.hypothesis)}</h2>
+    <div class="caseBar"><span>${r.valid ? "Start with the highlighted logs to check the finding." : "The evidence is inconclusive. Compare the possible explanations."}</span><div class="actions">${button("jumpProof", r.valid ? "Show supporting logs" : "Compare causes", "thin")}${button("jumpLab", "Test in Run lab →", "thin")}</div></div>
+    <div class="overview"><div class="finding"><label>${r.valid ? "Likely cause" : "Investigation status"}</label><h2>${h(r.hypothesis)}</h2>
     <p>${r.valid ? "Supported by " + r.refs.map((id) => "<code>" + h(id) + "</code>").join(" ") + ". Confirm the cause before intervening." : "The logs don’t establish a single cause."}</p>
     <div class="next">${icon("arrow")}<div><strong>Next step</strong><p>${h(r.action)}</p></div></div></div>${chart()}</div>
-    <div class="workflow"><div class="row"><h3>Agent workflow</h3><small>${r.live ? "Live run" : r.date ? "Rule-based run" : "Sample run"} · Select a stage to inspect</small></div>${flow(r.trace)}</div>
+    <div class="workflow"><div class="row"><h3>How Relay reached this finding</h3><small>${r.live ? "Live run" : r.date ? "Rule-based run" : "Sample run"} · Select a stage to inspect</small></div><p class="hint">Each stage passes its result to the next. Select Review to see whether the evidence supports the proposed cause.</p>${flow(r.trace)}</div>
     <div class="grid"><section class="timeline"><div class="panels">${["Evidence", "Hypotheses", "Documents"].map((x, i) => '<button id="tab' + x + '" aria-pressed="' + !i + '">' + x + "</button>").join("")}</div>
     <div id="panelEvidence"><div class="row"><h3>Event timeline</h3>${button("filter", icon("pin") + "Cited only (" + r.refs.length + ")", "thin")}</div>
-    <div class="head"><span>ID</span><span>Time</span><span>Level</span><span>Observation</span></div>
+    <p class="hint">Each E number identifies one original log line. Highlighted lines support the finding. Use Hypotheses to compare causes or Documents to check the response guide.</p><div class="head"><span>ID</span><span>Time</span><span>Level</span><span>Observation</span></div>
     <div id="events">${events}</div>
     <div class="books">${icon("book")}<strong>Runbooks</strong><span>${r.candidates.map(h).join(" · ") || "No matches"}</span></div></div>
     <div id="panelHypotheses" hidden><div class="row"><h3>Competing explanations</h3>${button("compareCase", "Try mixed case", "thin")}</div>${alternatives()}</div>
-    <div id="panelDocuments" hidden><h3>Reference documents</h3>
+    <div id="panelDocuments" hidden><h3>Reference documents</h3><p>A runbook is a team’s response guide. Use it to check what to do next. It cannot prove what happened.</p>${button("askSample", "Load sample guide & prepare a question")}
     <p>Add redacted text or Markdown files. Each file can be up to 100 KB. Documents stay in this tab until you change cases or refresh. Live questions and reruns send selected passages to the AI and embedding providers. Generated notes may be saved in history.</p>
     <input type="file" id="documents" aria-label="Attach documents" multiple accept=".txt,.md"><div class="actions">${button("exampleDoc", "Load sample SOP", "thin")}${button("removeDocs", "Clear files & chat", "thin")}</div><small id="docMsg" role="status"></small><div id="docList"></div></div></section>
     <aside class="chat"><div class="row"><h3>Ask Relay</h3><small>${r.live ? "Live AI" : "Local rules"}</small></div>
@@ -1055,13 +1170,29 @@ export function mount(root: HTMLElement, offline = false) {
     <form id="chatForm"><input id="question" aria-label="Incident question" placeholder="Ask a follow-up…" maxlength="500" required><button aria-label="Send" id="send" class="primary">${icon("arrow")}</button></form><small id="chatMsg" role="status"></small><small>${r.live ? "Live answers use provider quota. Check cited sources." : "Demo answers use keyword matching. Start a live run for AI chat."}</small></aside></div>`,
     );
     bindPanels();
+    on("jumpLab", lab);
+    on("jumpProof", () => {
+      find(r.valid ? "tabEvidence" : "tabHypotheses").click();
+      if (r.valid && !find("events").classList.contains("filtered"))
+        find("filter").click();
+      find("tabEvidence").scrollIntoView({ block: "start" });
+    });
+    on("askSample", () => {
+      find("exampleDoc").click();
+      find("question").scrollIntoView({ block: "center" });
+      find<HTMLInputElement>("question").value =
+        "When do we notify the database engineer?";
+      find("question").focus();
+      find("chatMsg").textContent =
+        "Press Send to see the answer and open its source.";
+    });
     if (
       r.service === data.cases.at(-1)![1] &&
       r.logs === data.cases.at(-1)![2] &&
       typeof window !== "undefined"
     )
       find("tabHypotheses").click();
-    on("guide", walkthrough);
+    on("guide", () => walkthrough());
     on("rerun", () => form(true));
     on("filter", () => {
       const active = find("events").classList.toggle("filtered");
@@ -1114,13 +1245,14 @@ export function mount(root: HTMLElement, offline = false) {
   function form(reuse: boolean) {
     frame(
       "Investigation",
-      `<h1>New investigation</h1><section><form id="form">Sample scenario<select id="preset"><option value="">Custom logs</option>${data.cases.map(([t], i) => '<option value="' + i + '">' + t + "</option>").join("")}</select>Service<input id="service" required maxlength="80"><div class="row">Event log<input type="file" id="importLog" aria-label="Import a text log" accept=".txt,.log,text/plain"></div><textarea id="logs" rows="9" required maxlength="10000" placeholder="09:15 ERROR Pool timeout"></textarea>
+      `<h1>New investigation</h1><p class="hint">Choose a sample to fill in the form, or paste your own redacted logs. Select Run investigation to watch the seven stages and open the report. Leave live mode closed for a free demo.</p><section><form id="form">Sample scenario<select aria-label="Sample scenario" id="preset"><option value="">Custom logs</option>${data.cases.map(([t], i) => '<option value="' + i + '">' + t + "</option>").join("")}</select>Service name<input aria-label="Service name" placeholder="e.g. Dispatch gateway" id="service" required maxlength="80"><div class="row">Event log<input type="file" id="importLog" aria-label="Import a text log" accept=".txt,.log,text/plain"></div><textarea aria-label="Event log" id="logs" rows="9" required maxlength="10000" placeholder="09:15 ERROR Pool timeout"></textarea>
  <details><summary>Attach a reference document ${reuse && docs.length ? "(" + docs.length + " passages already attached)" : ""}</summary>
  <p>Optional .txt or .md up to 100 KB. Live runs send selected passages to embedding and AI providers. Generated notes may be saved. In demo mode, ask questions about the document after the run.</p>
  <input type="file" id="runDoc" aria-label="Runbook for investigation" accept=".txt,.md"></details>
  <p>Use synthetic or redacted data. Demo history stays in this browser when storage is available.</p>
  ${offline ? "" : `<details><summary>Live mode · optional</summary><p>Entering a token enables calls to the configured AI provider (charges may apply) and saves the logs to Supabase. Clear it to use demo mode.</p><input type="password" autocomplete="off" id="token" placeholder="Operator token"></details>`}
  <p id="msg"></p><div class="actions"><button class="primary">Run investigation →</button><button type="button" id="cancel">Cancel</button></div></form></section>`,
+      reuse ? "rerun" : "new",
     );
     const service = find<HTMLInputElement>("service"),
       logs = find<HTMLTextAreaElement>("logs"),
@@ -1212,7 +1344,9 @@ export function mount(root: HTMLElement, offline = false) {
       '</h1><section id="trace">' +
       flow([]) +
       "</section></main>";
+    const streamPanel = find("trace");
     const add = async (step: Step) => {
+      if (streamPanel.isConnected === false) return;
       steps.push(step);
       find("trace").innerHTML = flow(steps) + trace(steps);
       bindFlow(steps);
@@ -1261,6 +1395,7 @@ export function mount(root: HTMLElement, offline = false) {
           }
         }
       }
+      if (streamPanel.isConnected === false) return;
       if (!result) throw Error("Incomplete stream");
       r = { ...result, date: new Date().toISOString(), live: !!token };
       title = service;
@@ -1276,6 +1411,7 @@ export function mount(root: HTMLElement, offline = false) {
       }
       home();
     } catch (err) {
+      if (streamPanel.isConnected === false) return;
       find("trace").innerHTML =
         "<p>" + h(String(err)) + "</p>" + button("back", "Back");
       on("back", home);
@@ -1284,7 +1420,7 @@ export function mount(root: HTMLElement, offline = false) {
   function historyPage() {
     frame(
       "History",
-      '<h1>Investigation history</h1><section><div class="row"><h3>Browser demos</h3>' +
+      '<h1>Investigation history</h1><p class="hint">Select a past run to reopen its findings. This browser keeps up to 20 demo runs. The guided example is temporary. Private runs require your operator token.</p><section><div class="row"><h3>Browser demos</h3>' +
         button("clear", "Clear demos") +
         '</div><div id="list"></div></section>' +
         (offline
@@ -1308,7 +1444,8 @@ export function mount(root: HTMLElement, offline = false) {
               "wide",
             ),
           )
-          .join("") || "<p>No investigations yet.</p>";
+          .join("") ||
+        "<p>No saved cases yet. Choose New investigation and run a sample to save your first case.</p>";
       items.forEach((x, i) =>
         on(id + i, () => {
           r = x;
@@ -1348,7 +1485,7 @@ export function mount(root: HTMLElement, offline = false) {
   async function benchmark() {
     frame(
       "Benchmarks",
-      '<h1>Benchmarks</h1><section id="scores">Running…</section>',
+      '<h1>Benchmarks</h1><p class="hint">Relay runs the same 12 fictional incidents through its demo rules. Each case has an expected finding and a list of supporting log IDs. An unresolved result is correct when evidence is missing or conflicting.</p><section id="scores">Running…</section>',
     );
     const out = find("scores");
     try {
@@ -1412,23 +1549,35 @@ export function mount(root: HTMLElement, offline = false) {
       out.textContent = "Benchmark service unavailable.";
     }
   }
-  if (
-    typeof window !== "undefined" &&
-    window.location.search.includes("demo=1")
-  )
-    walkthrough();
-  else if (
-    typeof window !== "undefined" &&
-    window.location.search.includes("mixed=1")
-  ) {
-    const [label, service, logs] = data.cases.at(-1)!;
-    r = local(service, logs);
-    title = label;
-    home();
-  } else if (
-    typeof window !== "undefined" &&
-    window.location.search.includes("lab=1")
-  )
-    lab();
-  else home();
+  function route() {
+    const hash = window.location.hash.slice(1);
+    const params = new URLSearchParams(window.location.search);
+    navigating = true;
+    try {
+      if (/^guide-[1-4]$/.test(hash)) walkthrough(Number(hash.slice(-1)) - 1);
+      else if (hash === "new" || hash === "rerun") form(hash === "rerun");
+      else if (hash === "investigation") home();
+      else if (hash === "history") historyPage();
+      else if (hash === "benchmarks") benchmark();
+      else if (hash === "run-lab" || params.get("lab") === "1") lab();
+      else if (params.get("demo") === "1") walkthrough();
+      else if (params.get("mixed") === "1") {
+        const [label, service, logs] = data.cases.at(-1)!;
+        token = "";
+        r = local(service, logs);
+        title = label;
+        home();
+      } else startPage();
+    } finally {
+      navigating = false;
+    }
+  }
+  if (typeof window === "undefined" || offline) {
+    startPage();
+    return;
+  }
+  route();
+  ready = true;
+  window.addEventListener("popstate", route);
+  return () => window.removeEventListener("popstate", route);
 }

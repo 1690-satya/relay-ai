@@ -27,6 +27,8 @@ const context = {
   setTimeout: (fn, n) => n < 2000 && fn(),
 };
 vm.runInNewContext(script, context);
+assert.match(root.innerHTML, /Start guided demo/);
+elements["#openCase"].onclick();
 assert.match(root.innerHTML, /Database pool exhaustion/);
 elements["#report"].onclick();
 assert.match(await (await fetch(download)).text(), /\* E4/);
